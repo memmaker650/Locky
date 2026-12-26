@@ -43,13 +43,13 @@ ARGON2_LANES = 4
 
 
 class LockyError(Exception):
-    """Error con un mensaje que se puede enseñar al usuario."""
+    """Error que se enseña al usuario; su texto es una clave de traducción."""
 
 
 def derive_master_key(password: str, salt: bytes) -> bytes:
     """Obtiene la clave maestra. Es una operación lenta a propósito."""
     if not password:
-        raise LockyError("La contraseña no puede estar vacía.")
+        raise LockyError("error.sin_contrasena")
     # Una misma letra acentuada puede llegar codificada de dos formas.
     normalized = unicodedata.normalize("NFC", password).encode("utf-8")
     return Argon2id(
@@ -137,9 +137,7 @@ class _DecryptReader(io.RawIOBase):
                 _nonce(self._index, last), chunk, self._header
             )
         except InvalidTag:
-            raise LockyError(
-                "La contraseña no es correcta o el fichero está dañado."
-            ) from None
+            raise LockyError("error.contrasena_o_danado") from None
         self._index += 1
         self._finished = last
 
@@ -165,7 +163,7 @@ class Encryptor:
         # Si es un enlace, se cifra aquello a lo que apunta y no el enlace.
         source = Path(source).resolve(strict=True)
         if not (source.is_file() or source.is_dir()) or not source.name:
-            raise LockyError("Solo se pueden cifrar ficheros y carpetas.")
+            raise LockyError("error.tipo_no_valido")
 
         header = MAGIC + self._salt + os.urandom(SALT_SIZE)
         # Se escribe en un temporal para no dejar nunca un .locky a medias.
@@ -195,10 +193,12 @@ class Encryptor:
 def decrypt(source: Path, password: str, folder: Path) -> Path:
     """Descifra un ``.locky`` dentro de ``folder`` y devuelve la ruta creada."""
     folder = Path(folder)
+    if Path(source).is_dir():
+        raise LockyError("error.no_es_locky")
     with open(source, "rb") as encrypted:
         header = encrypted.read(HEADER_SIZE)
         if len(header) != HEADER_SIZE or not header.startswith(MAGIC):
-            raise LockyError("No es un fichero de Locky.")
+            raise LockyError("error.no_es_locky")
         salt = header[len(MAGIC) : len(MAGIC) + SALT_SIZE]
         cipher = _file_cipher(derive_master_key(password, salt), header)
 

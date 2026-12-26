@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Textos de la interfaz de Locky. Un bloque <language> por idioma; "flag" es la bandera del
+  botón de idioma. El orden de los bloques es el orden en que se recorren al pulsarla.
+  Los textos admiten marcadores {nombre} que se rellenan desde el código.
+-->
+<translations default="es">
+  <language code="es" name="Castellano" flag="🇪🇸">
+    <text key="zona.titulo">Arrastra aquí ficheros o carpetas</text>
+    <text key="zona.ayuda">o haz clic para seleccionarlos</text>
+    <text key="lista.nombre">Nombre</text>
+    <text key="lista.tipo">Tipo</text>
+    <text key="lista.ubicacion">Ubicación</text>
+    <text key="lista.carpeta">Carpeta</text>
+    <text key="lista.fichero">Fichero</text>
+    <text key="contrasena">Contraseña</text>
+    <text key="boton.cifrar">Cifrar</text>
+    <text key="boton.descifrar">Descifrar</text>
+    <text key="boton.cifrando">Cifrando…</text>
+    <text key="boton.descifrando">Descifrando…</text>
+    <text key="menu.anadir">Añadir ficheros o carpetas…</text>
+    <text key="menu.anadir_ficheros">Añadir ficheros…</text>
+    <text key="menu.anadir_carpetas">Añadir carpetas…</text>
+    <text key="menu.vaciar">Vaciar la lista</text>
+    <text key="dialogo.seleccionar">Selecciona ficheros o carpetas</text>
+    <text key="fin.cifrar.titulo">Cifrado terminado</text>
+    <text key="fin.cifrar.texto">{nombres}
+
+Los originales siguen en su sitio, sin cifrar.</text>
+    <text key="fin.descifrar.titulo">Descifrado terminado</text>
+    <text key="fin.descifrar.texto">{nombres}
+
+Los ficheros .locky siguen en su sitio.</text>
+    <text key="error.parcial">Completados: {hechos}. Con errores:
+{detalles}</text>
+    <text key="error.inesperado">No se ha podido completar: {error}</text>
+    <text key="error.sin_seleccion">Selecciona antes algún fichero o carpeta.</text>
+    <text key="error.sin_contrasena">Escribe una contraseña.</text>
+    <text key="error.contrasena_o_danado">La contraseña no es correcta o el fichero está dañado.</text>
+    <text key="error.no_es_locky">No es un fichero de Locky.</text>
+    <text key="error.tipo_no_valido">Solo se pueden cifrar ficheros y carpetas.</text>
+  </language>
+  <language code="en" name="English" flag="🇬🇧">
+    <text key="zona.titulo">Drag files or folders here</text>
+    <text key="zona.ayuda">or click to select them</text>
+    <text key="lista.nombre">Name</text>
+    <text key="lista.tipo">Type</text>
+    <text key="lista.ubicacion">Location</text>
+    <text key="lista.carpeta">Folder</text>
+    <text key="lista.fichero">File</text>
+    <text key="contrasena">Password</text>
+    <text key="boton.cifrar">Encrypt</text>
+    <text key="boton.descifrar">Decrypt</text>
+    <text key="boton.cifrando">Encrypting…</text>
+    <text key="boton.descifrando">Decrypting…</text>
+    <text key="menu.anadir">Add files or folders…</text>
+    <text key="menu.anadir_ficheros">Add files…</text>
+    <text key="menu.anadir_carpetas">Add folders…</text>
+    <text key="menu.vaciar">Clear the list</text>
+    <text key="dialogo.seleccionar">Select files or folders</text>
+    <text key="fin.cifrar.titulo">Encryption finished</text>
+    <text key="fin.cifrar.texto">{nombres}
+
+The originals are still in place, unencrypted.</text>
+    <text key="fin.descifrar.titulo">Decryption finished</text>
+    <text key="fin.descifrar.texto">{nombres}
+
+The .locky files are still in place.</text>
+    <text key="error.parcial">Completed: {hechos}. With errors:
+{detalles}</text>
+    <text key="error.inesperado">Could not complete: {error}</text>
+    <text key="error.sin_seleccion">Select a file or folder first.</text>
+    <text key="error.sin_contrasena">Enter a password.</text>
+    <text key="error.contrasena_o_danado">The password is wrong or the file is damaged.</text>
+    <text key="error.no_es_locky">Not a Locky file.</text>
+    <text key="error.tipo_no_valido">Only files and folders can be encrypted.</text>
+  </language>
+  <language code="fr" name="Français" flag="🇫🇷">
+    <text key="zona.titulo">Glissez ici des fichiers ou des dossiers</text>
+    <text key="zona.ayuda">ou cliquez pour les sélectionner</text>
+    <text key="lista.nombre">Nom</text>
+    <text key="lista.tipo">Type</text>
+    <text key="lista.ubicacion">Emplacement</text>
+    <text key="lista.carpeta">Dossier</text>
+    <text key="lista.fichero">Fichier</text>
+    <text key="contrasena">Mot de passe</text>
+    <text key="boton.cifrar">Chiffrer</text>
+    <text key="boton.descifrar">Déchiffrer</text>
+    <text key="boton.cifrando">Chiffrement…</text>
+    <text key="boton.descifrando">Déchiffrement…</text>
+    <text key="menu.anadir">Ajouter des fichiers ou des dossiers…</text>
+    <text key="menu.anadir_ficheros">Ajouter des fichiers…</text>
+    <text key="menu.anadir_carpetas">Ajouter des dossiers…</text>
+    <text key="menu.vaciar">Vider la liste</text>
+    <text key="dialogo.seleccionar">Sélectionnez des fichiers ou des dossiers</text>
+    <text key="fin.cifrar.titulo">Chiffrement terminé</text>
+    <text key="fin.cifrar.texto">{nombres}
+
+Les originaux sont toujours en place, non chiffrés.</text>
+    <text key="fin.descifrar.titulo">Déchiffrement terminé</text>
+    <text key="fin.descifrar.texto">{nombres}
+
+Les fichiers .locky sont toujours en place.</text>
+    <text key="error.parcial">Terminés : {hechos}. Avec des erreurs :
+{detalles}</text>
+    <text key="error.inesperado">Impossible de terminer : {error}</text>
+    <text key="error.sin_seleccion">Sélectionnez d'abord un fichier ou un dossier.</text>
+    <text key="error.sin_contrasena">Saisissez un mot de passe.</text>
+    <text key="error.contrasena_o_danado">Le mot de passe est incorrect ou le fichier est endommagé.</text>
+    <text key="error.no_es_locky">Ce n'est pas un fichier Locky.</text>
+    <text key="error.tipo_no_valido">Seuls les fichiers et les dossiers peuvent être chiffrés.</text>
+  </language>
+</translations>

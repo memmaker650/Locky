@@ -3,7 +3,7 @@ import os
 import pytest
 
 from locky import crypto
-from locky.app import encrypt_all
+from locky.app import decrypt_all, encrypt_all
 from locky.crypto import CHUNK_SIZE, HEADER_SIZE, TAG_SIZE, Encryptor, LockyError
 
 
@@ -56,7 +56,7 @@ def test_wrong_password_leaves_nothing(tmp_path, out):
     source = tmp_path / "a.txt"
     source.write_text("hola")
     encrypted = Encryptor("clave").encrypt(source)
-    with pytest.raises(LockyError, match="contraseña"):
+    with pytest.raises(LockyError, match="contrasena_o_danado"):
         crypto.decrypt(encrypted, "otra", out)
     assert list(out.iterdir()) == []
 
@@ -123,7 +123,7 @@ def test_rejects_empty_password_and_foreign_files(tmp_path, out):
         Encryptor("")
     other = tmp_path / "otro.locky"
     other.write_text("no es de Locky")
-    with pytest.raises(LockyError, match="No es un fichero"):
+    with pytest.raises(LockyError, match="no_es_locky"):
         crypto.decrypt(other, "clave", out)
 
 
@@ -134,3 +134,19 @@ def test_one_failure_does_not_stop_the_rest(tmp_path):
     assert created == [tmp_path / "a.txt.locky"]
     assert list(failed) == [missing]
     assert not list(tmp_path.glob(".locky-*"))
+
+
+def test_decrypt_all_writes_next_to_the_source(tmp_path):
+    original = tmp_path / "a.txt"
+    original.write_text("hola")
+    (encrypted,), _ = encrypt_all([original], "clave")
+    folder = tmp_path / "carpeta"
+    folder.mkdir()
+
+    created, failed = decrypt_all([encrypted, original, folder], "clave")
+
+    assert created == [tmp_path / "a (2).txt"]
+    assert created[0].read_text() == "hola"
+    assert original.read_text() == "hola"
+    assert {str(error) for error in failed.values()} == {"error.no_es_locky"}
+    assert list(failed) == [original, folder]

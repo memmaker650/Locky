@@ -15,11 +15,17 @@ python3 -m venv .venv
 
 ## Descifrar
 
-La ventana todavía solo cifra. Para recuperar un fichero, con las dependencias
-(`cryptography`) instaladas en el entorno:
+Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*: el
+resultado aparece junto a cada uno, sin sobrescribir nada. También se puede desde
+la terminal, con `cryptography` instalado en el entorno:
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m locky.decrypt fichero.locky carpeta_destino
 ```
 
 Sin la contraseña no hay forma de recuperar los datos.
+
+## Idiomas
+
+Los textos en castellano, inglés y francés están en
+`src/locky/resources/translations_data.xml`.

@@ -1,29 +1,31 @@
 """Ventana principal de Locky."""
 
 import asyncio
+import logging
 import sys
+import tarfile
 from pathlib import Path
 
 import toga
 from toga.fonts import SYSTEM
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from locky.crypto import Encryptor, LockyError
+from locky import translations
+from locky.crypto import Encryptor, LockyError, decrypt
+from locky.translations import t
 
 if sys.platform == "darwin":
     from locky import macos
 else:
     macos = None
 
+log = logging.getLogger(__name__)
+
 RED = "#D32F2F"
+DARK_GREY = "#636366"
 WHITE = "#FFFFFF"
 GREY = "#8E8E93"
 BLUE = "#0A84FF"
-
-DROP_TEXT = (
-    "Arrastra aquí ficheros o carpetas",
-    "o haz clic para seleccionarlos",
-)
 
 
 class Locky(toga.App):
@@ -31,41 +33,57 @@ class Locky(toga.App):
         self.selection: list[Path] = []
         self.busy = False
         self.hovering = False
+        self.zone_size = (0, 0)
+        self.load_language()
 
+        self.main_window = toga.MainWindow(title=self.formal_name, size=(640, 560))
+        self.build_window()
+        if macos:
+            macos.enable_file_drop(self.main_window, self.add_paths, self.set_hover)
+        self.main_window.show()
+        self.password.focus()
+
+    def build_window(self):
+        """Crea el contenido y los menús en el idioma activo."""
+        self.language_button = toga.Button(
+            translations.current().flag, on_press=self.change_language, font_size=22
+        )
         self.drop_zone = toga.Canvas(
             flex=1, on_press=self.on_zone_press, on_resize=self.draw_zone
         )
         self.file_list = toga.Table(
-            columns=["Nombre", "Tipo", "Ubicación"], flex=1
+            columns=[t("lista.nombre"), t("lista.tipo"), t("lista.ubicacion")], flex=1
         )
         # Contiene la zona de arrastre o, si hay selección, la lista.
         self.main_area = toga.Box(
             children=[self.drop_zone], direction=COLUMN, flex=1
         )
-
         self.password = toga.PasswordInput(width=260)
-        password_row = toga.Box(
-            children=[toga.Label("Contraseña"), self.password],
-            direction=ROW,
-            align_items=CENTER,
-            gap=10,
-        )
-        self.encrypt_button = toga.Button(
-            "Encriptar",
-            on_press=self.encrypt_selection,
-            width=220,
-            height=44,
-            background_color=RED,
-            color=WHITE,
-        )
-        self.set_button_text("Encriptar")
+        self.decrypt_button = self.action_button(self.decrypt_selection, DARK_GREY)
+        self.encrypt_button = self.action_button(self.encrypt_selection, RED)
+        self.set_button_text(self.decrypt_button, t("boton.descifrar"))
+        self.set_button_text(self.encrypt_button, t("boton.cifrar"))
 
-        self.main_window = toga.MainWindow(title=self.formal_name, size=(640, 520))
         self.main_window.content = toga.Box(
             children=[
+                toga.Box(
+                    children=[toga.Box(flex=1), self.language_button], direction=ROW
+                ),
                 self.main_area,
                 toga.Box(
-                    children=[password_row, self.encrypt_button],
+                    children=[
+                        toga.Box(
+                            children=[toga.Label(t("contrasena")), self.password],
+                            direction=ROW,
+                            align_items=CENTER,
+                            gap=10,
+                        ),
+                        toga.Box(
+                            children=[self.decrypt_button, self.encrypt_button],
+                            direction=ROW,
+                            gap=16,
+                        ),
+                    ],
                     direction=COLUMN,
                     align_items=CENTER,
                     gap=16,
@@ -73,37 +91,76 @@ class Locky(toga.App):
             ],
             direction=COLUMN,
             margin=20,
-            gap=20,
+            gap=12,
+        )
+        self.set_paths(self.selection)
+        self.add_commands()
+
+    @staticmethod
+    def action_button(action, color):
+        return toga.Button(
+            on_press=action, width=180, height=44, background_color=color, color=WHITE
         )
 
+    def add_commands(self):
+        # Al repetir los identificadores, los menús se sustituyen al cambiar de idioma.
         self.commands.add(
             toga.Command(
                 self.choose_files,
-                "Añadir ficheros o carpetas…" if macos else "Añadir ficheros…",
+                t("menu.anadir" if macos else "menu.anadir_ficheros"),
                 shortcut=toga.Key.MOD_1 + "o",
                 group=toga.Group.FILE,
                 order=1,
+                id="add_files",
+            ),
+            # Fuera de macOS, el diálogo de ficheros no admite carpetas.
+            None
+            if macos
+            else toga.Command(
+                self.choose_folders,
+                t("menu.anadir_carpetas"),
+                group=toga.Group.FILE,
+                order=2,
+                id="add_folders",
             ),
             toga.Command(
                 self.clear_selection,
-                "Vaciar la lista",
+                t("menu.vaciar"),
                 group=toga.Group.FILE,
                 order=3,
+                id="clear_list",
             ),
         )
-        if macos:
-            macos.enable_file_drop(self.main_window, self.add_paths, self.set_hover)
-        else:
-            # Fuera de macOS, el diálogo de ficheros no admite carpetas.
-            self.commands.add(
-                toga.Command(
-                    self.choose_folders,
-                    "Añadir carpetas…",
-                    group=toga.Group.FILE,
-                    order=2,
-                )
-            )
-        self.main_window.show()
+
+    # Idioma
+
+    @property
+    def language_file(self):
+        return self.paths.config / "language.txt"
+
+    def load_language(self):
+        """Aplica el idioma guardado, o castellano si no hay ninguno."""
+        try:
+            translations.set_language(self.language_file.read_text("utf-8").strip())
+        except FileNotFoundError:
+            pass
+        except (OSError, UnicodeDecodeError):
+            log.exception("No se pudo leer el idioma guardado")
+
+    def change_language(self, widget=None, **kwargs):
+        """Botón de la bandera: pasa al siguiente idioma, lo guarda y redibuja."""
+        if self.busy:
+            return
+        language = translations.next_language()
+        translations.set_language(language.code)
+        try:
+            self.language_file.write_text(language.code, "utf-8")
+        except OSError:
+            log.exception("No se pudo guardar el idioma; solo vale para esta sesión")
+        password = self.password.value
+        self.build_window()
+        self.password.value = password
+        self.password.focus()
 
     # Zona de arrastre
 
@@ -125,7 +182,7 @@ class Locky(toga.App):
         canvas.stroke()
         canvas.fill_style = color
         for text, font, offset in zip(
-            DROP_TEXT, (title_font, text_font), (-6, 20), strict=True
+            (t("zona.titulo"), t("zona.ayuda")), (title_font, text_font), (-6, 20), strict=True
         ):
             text_width, _ = canvas.measure_text(text, font)
             canvas.fill_text(
@@ -144,13 +201,13 @@ class Locky(toga.App):
     # Selección
 
     async def choose_files(self, command=None, **kwargs):
-        dialog = toga.OpenFileDialog("Selecciona qué cifrar", multiple_select=True)
+        dialog = toga.OpenFileDialog(t("dialogo.seleccionar"), multiple_select=True)
         if macos:
             macos.allow_folders(dialog)
         self.add_paths(await self.main_window.dialog(dialog) or [])
 
     async def choose_folders(self, command=None, **kwargs):
-        dialog = toga.SelectFolderDialog("Selecciona qué cifrar", multiple_select=True)
+        dialog = toga.SelectFolderDialog(t("dialogo.seleccionar"), multiple_select=True)
         self.add_paths(await self.main_window.dialog(dialog) or [])
 
     def add_paths(self, paths):
@@ -164,7 +221,11 @@ class Locky(toga.App):
     def set_paths(self, paths):
         self.selection = paths
         self.file_list.data = [
-            (path.name, "Carpeta" if path.is_dir() else "Fichero", str(path.parent))
+            (
+                path.name,
+                t("lista.carpeta" if path.is_dir() else "lista.fichero"),
+                str(path.parent),
+            )
             for path in paths
         ]
         wanted = self.file_list if paths else self.drop_zone
@@ -172,52 +233,63 @@ class Locky(toga.App):
             self.main_area.clear()
             self.main_area.add(wanted)
 
-    # Cifrado
+    # Cifrado y descifrado
 
-    def set_button_text(self, text):
-        self.encrypt_button.text = text
+    @staticmethod
+    def set_button_text(button, text):
+        button.text = text
         if macos:
-            macos.style_button(self.encrypt_button, self.encrypt_button.style.background_color)
+            macos.style_button(button, button.style.background_color)
 
     async def encrypt_selection(self, widget, **kwargs):
+        await self.process_selection(self.encrypt_button, "cifrar", encrypt_all)
+
+    async def decrypt_selection(self, widget, **kwargs):
+        await self.process_selection(self.decrypt_button, "descifrar", decrypt_all)
+
+    async def process_selection(self, button, action, function):
         if self.busy:
             return
         if not self.selection:
-            await self.show_error("Selecciona antes algún fichero o carpeta.")
+            await self.show_error(t("error.sin_seleccion"))
             return
         if not self.password.value:
-            await self.show_error("Escribe una contraseña.")
+            await self.show_error(t("error.sin_contrasena"))
             return
 
         self.busy = True
         self.password.enabled = False
-        self.set_button_text("Encriptando…")
+        self.set_button_text(
+            button, t("boton.cifrando" if action == "cifrar" else "boton.descifrando")
+        )
         try:
             created, failed = await asyncio.to_thread(
-                encrypt_all, list(self.selection), self.password.value
+                function, list(self.selection), self.password.value
             )
         except Exception as error:
-            await self.show_error(f"No se ha podido cifrar: {error}")
+            log.exception("Error inesperado al %s", action)
+            await self.show_error(t("error.inesperado", error=error))
             return
         finally:
             self.busy = False
             self.password.enabled = True
-            self.set_button_text("Encriptar")
+            self.set_button_text(button, t(f"boton.{action}"))
 
         # Lo que haya fallado se queda en la lista para poder reintentarlo.
         self.set_paths(list(failed))
         if failed:
-            details = "\n".join(f"{p.name}: {error}" for p, error in failed.items())
+            details = "\n".join(
+                f"{path.name}: {error_text(error)}" for path, error in failed.items()
+            )
             await self.show_error(
-                f"Cifrados: {len(created)}. No se han podido cifrar:\n{details}"
+                t("error.parcial", hechos=len(created), detalles=details)
             )
         else:
             self.password.value = ""
             names = "\n".join(path.name for path in created)
             await self.main_window.dialog(
                 toga.InfoDialog(
-                    "Cifrado terminado",
-                    f"{names}\n\nLos originales siguen en su sitio, sin cifrar.",
+                    t(f"fin.{action}.titulo"), t(f"fin.{action}.texto", nombres=names)
                 )
             )
 
@@ -225,16 +297,28 @@ class Locky(toga.App):
         await self.main_window.dialog(toga.ErrorDialog("Locky", message))
 
 
-def encrypt_all(paths, password):
-    """Cifra cada ruta; devuelve las creadas y los errores por ruta."""
-    encryptor = Encryptor(password)
+def error_text(error):
+    return t(str(error)) if isinstance(error, LockyError) else str(error)
+
+
+def process_all(paths, function):
+    """Aplica la función a cada ruta; devuelve lo creado y los errores por ruta."""
     created, failed = [], {}
     for path in paths:
         try:
-            created.append(encryptor.encrypt(path))
-        except (LockyError, OSError) as error:
+            created.append(function(path))
+        except (LockyError, OSError, tarfile.TarError) as error:
             failed[path] = error
     return created, failed
+
+
+def encrypt_all(paths, password):
+    return process_all(paths, Encryptor(password).encrypt)
+
+
+def decrypt_all(paths, password):
+    """Descifra cada ``.locky`` en su propia carpeta, sin sobrescribir nada."""
+    return process_all(paths, lambda path: decrypt(path, password, path.parent))
 
 
 def main():
