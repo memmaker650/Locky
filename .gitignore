@@ -69,3 +69,5 @@ logs/
 
 # Ficheros cifrados
 *.locky
+
+docs/diagrama-locky.pdf
