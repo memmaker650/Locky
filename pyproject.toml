@@ -12,6 +12,7 @@ authors = [
 
 [tool.briefcase.app.locky]
 formal_name = "Locky"
+icon = "src/locky/resources/icon"  # se genera con tools/make_icons.py
 description = "Cifrado de ficheros y carpetas propios"
 long_description = """Locky cifra ficheros y carpetas propios con una contraseña, usando
 AES-256-GCM y Argon2id.

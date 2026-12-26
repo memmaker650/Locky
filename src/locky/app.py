@@ -322,4 +322,4 @@ def decrypt_all(paths, password):
 
 
 def main():
-    return Locky()
+    return Locky(icon="resources/icon")
