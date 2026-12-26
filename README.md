@@ -13,6 +13,34 @@ python3 -m venv .venv
 .venv/bin/briefcase dev --test   # pasa los tests
 ```
 
+## Generar la aplicación para Mac (DMG)
+
+A mano:
+
+```bash
+./build_dmg.sh v1.0.0
+```
+
+Crea `dist/Locky-v1.0.0.dmg`. Si no indicas versión, usa el tag del commit actual
+o, si no tiene, `dev`.
+
+Automáticamente, al crear un tag que empiece por `v`:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+- **En este Mac:** el dashboard detecta el tag en unos segundos, aunque no se haya
+  subido, pasa los tests y deja `dist/Locky-v1.0.0.dmg`. También compila cada
+  commit y guarda esos DMG de prueba en `dist/dev`.
+- **En GitHub:** al subir el tag se pasan los tests y el DMG se publica en
+  «Releases».
+
+El DMG es para Apple Silicon y no está firmado con una cuenta de desarrollador de
+Apple: si macOS lo bloquea tras descargarlo, se permite en Ajustes del Sistema →
+Privacidad y seguridad → «Abrir igualmente».
+
 ## Descifrar
 
 Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*: el

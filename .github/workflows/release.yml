@@ -1,0 +1,36 @@
+# Al subir un tag como v1.0.0 se genera el DMG y se publica como release de GitHub
+name: Release DMG
+
+on:
+  push:
+    tags: ['v*']  # los mismos tags que compila el dashboard
+
+permissions:
+  contents: write  # necesario para crear la release
+
+jobs:
+  dmg:
+    runs-on: macos-15  # Apple Silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Pasar los tests
+        run: |
+          python3 -m pip install --quiet "cryptography~=51.0" "toga-cocoa~=0.6.0" pytest
+          python3 -m pytest -q
+
+      - name: Generar el DMG
+        run: PYTHON=python3 ./build_dmg.sh "$GITHUB_REF_NAME"
+
+      - name: Publicar la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.dmg --clobber
