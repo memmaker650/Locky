@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+import platform
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 import toga
@@ -11,6 +13,7 @@ from toga.fonts import SYSTEM
 from toga.style.pack import CENTER, COLUMN, ROW
 
 from locky import translations
+from locky.app_log import describe, setup_logging, trace
 from locky.crypto import Encryptor, LockyError, decrypt
 from locky.translations import t
 
@@ -30,6 +33,13 @@ BLUE = "#0A84FF"
 
 class Locky(toga.App):
     def startup(self):
+        setup_logging(self.paths.logs)
+        log.info(
+            "Locky %s arrancado (Python %s, %s)",
+            self.version,
+            platform.python_version(),
+            platform.platform(),
+        )
         self.selection: list[Path] = []
         self.busy = False
         self.hovering = False
@@ -42,6 +52,10 @@ class Locky(toga.App):
             macos.enable_file_drop(self.main_window, self.add_paths, self.set_hover)
         self.main_window.show()
         self.password.focus()
+
+    def on_exit(self):
+        log.info("Locky cerrado")
+        return True
 
     def build_window(self):
         """Crea el contenido y los menús en el idioma activo."""
@@ -144,8 +158,8 @@ class Locky(toga.App):
             translations.set_language(self.language_file.read_text("utf-8").strip())
         except FileNotFoundError:
             pass
-        except (OSError, UnicodeDecodeError):
-            log.exception("No se pudo leer el idioma guardado")
+        except (OSError, UnicodeDecodeError) as error:
+            log.error("No se pudo leer el idioma guardado: %s", describe(error))
 
     def change_language(self, widget=None, **kwargs):
         """Botón de la bandera: pasa al siguiente idioma, lo guarda y redibuja."""
@@ -155,8 +169,9 @@ class Locky(toga.App):
         translations.set_language(language.code)
         try:
             self.language_file.write_text(language.code, "utf-8")
-        except OSError:
-            log.exception("No se pudo guardar el idioma; solo vale para esta sesión")
+        except OSError as error:
+            log.error("No se pudo guardar el idioma: %s", describe(error))
+        log.info("Idioma: %s", language.code)
         password = self.password.value
         self.build_window()
         self.password.value = password
@@ -262,18 +277,32 @@ class Locky(toga.App):
         self.set_button_text(
             button, t("boton.cifrando" if action == "cifrar" else "boton.descifrando")
         )
+        log.info("Inicio de %s: %d elementos", action, len(self.selection))
+        start = time.monotonic()
         try:
             created, failed = await asyncio.to_thread(
                 function, list(self.selection), self.password.value
             )
         except Exception as error:
-            log.exception("Error inesperado al %s", action)
+            log.error(
+                "Error inesperado al %s: %s\n%s", action, describe(error), trace(error)
+            )
             await self.show_error(t("error.inesperado", error=error))
             return
         finally:
             self.busy = False
             self.password.enabled = True
             self.set_button_text(button, t(f"boton.{action}"))
+
+        for error in failed.values():
+            log.warning("Fallo al %s un elemento: %s", action, describe(error))
+        log.info(
+            "Fin de %s: %d correctos, %d fallidos, %.1f s",
+            action,
+            len(created),
+            len(failed),
+            time.monotonic() - start,
+        )
 
         # Lo que haya fallado se queda en la lista para poder reintentarlo.
         self.set_paths(list(failed))

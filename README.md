@@ -53,6 +53,16 @@ PYTHONPATH=src .venv/bin/python -m locky.decrypt fichero.locky carpeta_destino
 
 Sin la contraseña no hay forma de recuperar los datos.
 
+## Ficheros de log
+
+En macOS están en `~/Library/Logs/com.example.locky`, con un fichero por día. El de
+hoy es `Locky.log`; al cambiar de día se renombra con su fecha,
+`Locky_AAAAMMDD.log`. Se conservan 10 en total y los más antiguos se borran solos.
+
+Se anotan el arranque y el cierre, los cambios de idioma y, de cada operación,
+cuántos elementos había, el resultado, los errores y la duración. Nunca se anotan
+contraseñas ni nombres o rutas de ficheros.
+
 ## Idiomas
 
 Los textos en castellano, inglés y francés están en
