@@ -43,15 +43,32 @@ Privacidad y seguridad → «Abrir igualmente».
 
 ## Descifrar
 
-Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*: el
-resultado aparece junto a cada uno, sin sobrescribir nada. También se puede desde
+Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*
+(si se cifraron con un fichero llave, elígelo antes): el resultado aparece junto a cada uno, sin sobrescribir nada. También se puede desde
 la terminal, con `cryptography` instalado en el entorno:
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m locky.decrypt fichero.locky carpeta_destino
 ```
 
-Sin la contraseña no hay forma de recuperar los datos.
+Si se cifró con un fichero llave, se añade `--llave Locky.key`.
+
+Sin la contraseña (y la llave, si se usó) no hay forma de recuperar los datos.
+
+## Fichero llave y contraseñas débiles
+
+El fichero llave es opcional: una clave aleatoria de 256 bits que se combina con la
+contraseña. Se crea con *Crear llave…* y, mientras esté elegido, lo que se cifre solo
+se podrá abrir con las dos cosas. Quien consiga solo el `.locky` no podrá abrirlo ni
+adivinando la contraseña.
+
+- Guárdalo separado de los ficheros cifrados, por ejemplo en una memoria USB.
+- Haz una copia: **si se pierde, los datos son irrecuperables**. Es texto, así que
+  también se puede imprimir.
+- Locky nunca sustituye un fichero llave que ya exista ni recuerda cuál se usó.
+
+Al cifrar, Locky avisa si la contraseña es fácil de adivinar. La comprobación se hace
+en el propio ordenador con [zxcvbn](https://github.com/dwolfhub/zxcvbn-python).
 
 ## Ficheros de log
 

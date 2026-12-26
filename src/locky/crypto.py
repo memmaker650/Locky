@@ -11,6 +11,10 @@ ella una clave distinta por fichero. El nonce de cada bloque lleva su número de
 orden y una marca de "último bloque", así que cambiar, reordenar o recortar el
 fichero hace que el descifrado falle.
 
+Opcionalmente se usa también un fichero llave: 32 bytes aleatorios que se añaden a
+la clave maestra antes de HKDF, de modo que hacen falta la contraseña y la llave.
+Esos ficheros llevan otro MAGIC, para poder avisar de que falta la llave.
+
 Los enlaces simbólicos que haya dentro de una carpeta se guardan como enlaces:
 no se cifra el contenido al que apuntan.
 """
@@ -31,15 +35,19 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 EXTENSION = ".locky"
 MAGIC = b"LOCKY\x01"
+MAGIC_WITH_KEY = b"LOCKY\x02"
 SALT_SIZE = 16
 HEADER_SIZE = len(MAGIC) + 2 * SALT_SIZE
 CHUNK_SIZE = 1024 * 1024
 TAG_SIZE = 16
 
-# Parámetros de la versión 1 del formato. Si cambian, hay que cambiar MAGIC.
+# Parámetros del formato. Si cambian, hay que cambiar los dos MAGIC.
 ARGON2_MEMORY_KIB = 256 * 1024
 ARGON2_ITERATIONS = 3
 ARGON2_LANES = 4
+
+KEY_FILE_TITLE = "LOCKY-KEY-1"
+KEY_SIZE = 32
 
 
 class LockyError(Exception):
@@ -59,6 +67,34 @@ def derive_master_key(password: str, salt: bytes) -> bytes:
         lanes=ARGON2_LANES,
         memory_cost=ARGON2_MEMORY_KIB,
     ).derive(normalized)
+
+
+def create_key_file(path: Path) -> bytes:
+    """Crea un fichero llave y devuelve su clave. Nunca sustituye uno existente."""
+    key = os.urandom(KEY_SIZE)
+    try:
+        # Solo puede leerlo el usuario. Es texto para que se pueda imprimir.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        raise LockyError("error.llave_ya_existe") from None
+    with os.fdopen(fd, "w", encoding="ascii") as file:
+        file.write(f"{KEY_FILE_TITLE}\n{key.hex()}\n")
+        file.flush()
+        os.fsync(file.fileno())
+    return key
+
+
+def read_key_file(path: Path) -> bytes:
+    with open(path, "rb") as file:
+        content = file.read(1024)
+    try:
+        title, digits = content.decode("ascii").split()
+        key = bytes.fromhex(digits)
+    except ValueError:
+        raise LockyError("error.llave_no_valida") from None
+    if title != KEY_FILE_TITLE or len(key) != KEY_SIZE:
+        raise LockyError("error.llave_no_valida")
+    return key
 
 
 def _file_cipher(master_key: bytes, header: bytes) -> AESGCM:
@@ -154,9 +190,10 @@ def _available_path(path: Path) -> Path:
 class Encryptor:
     """Cifra varios elementos con una contraseña que solo se deriva una vez."""
 
-    def __init__(self, password: str):
+    def __init__(self, password: str, key: bytes = b""):
+        self._magic = MAGIC_WITH_KEY if key else MAGIC
         self._salt = os.urandom(SALT_SIZE)
-        self._master_key = derive_master_key(password, self._salt)
+        self._master_key = derive_master_key(password, self._salt) + key
 
     def encrypt(self, source: Path) -> Path:
         """Cifra un fichero o carpeta junto al original, que no se modifica."""
@@ -165,7 +202,7 @@ class Encryptor:
         if not (source.is_file() or source.is_dir()) or not source.name:
             raise LockyError("error.tipo_no_valido")
 
-        header = MAGIC + self._salt + os.urandom(SALT_SIZE)
+        header = self._magic + self._salt + os.urandom(SALT_SIZE)
         # Se escribe en un temporal para no dejar nunca un .locky a medias.
         fd, temp_name = tempfile.mkstemp(prefix=".locky-", dir=source.parent)
         temp = Path(temp_name)
@@ -190,17 +227,25 @@ class Encryptor:
         return destination
 
 
-def decrypt(source: Path, password: str, folder: Path) -> Path:
-    """Descifra un ``.locky`` dentro de ``folder`` y devuelve la ruta creada."""
+def decrypt(source: Path, password: str, folder: Path, key: bytes = b"") -> Path:
+    """Descifra un ``.locky`` dentro de ``folder`` y devuelve la ruta creada.
+
+    La llave se ignora si el fichero se cifró sin ella.
+    """
     folder = Path(folder)
     if Path(source).is_dir():
         raise LockyError("error.no_es_locky")
     with open(source, "rb") as encrypted:
         header = encrypted.read(HEADER_SIZE)
-        if len(header) != HEADER_SIZE or not header.startswith(MAGIC):
+        magic = header[: len(MAGIC)]
+        if len(header) != HEADER_SIZE or magic not in (MAGIC, MAGIC_WITH_KEY):
             raise LockyError("error.no_es_locky")
+        if magic == MAGIC:
+            key = b""
+        elif not key:
+            raise LockyError("error.falta_llave")
         salt = header[len(MAGIC) : len(MAGIC) + SALT_SIZE]
-        cipher = _file_cipher(derive_master_key(password, salt), header)
+        cipher = _file_cipher(derive_master_key(password, salt) + key, header)
 
         # Nada aparece en su sitio definitivo hasta verificar todo el fichero.
         temp = Path(tempfile.mkdtemp(prefix=".locky-", dir=folder))

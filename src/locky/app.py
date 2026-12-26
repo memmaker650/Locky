@@ -14,7 +14,14 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from locky import translations
 from locky.app_log import describe, setup_logging, trace
-from locky.crypto import Encryptor, LockyError, decrypt
+from locky.crypto import (
+    Encryptor,
+    LockyError,
+    create_key_file,
+    decrypt,
+    read_key_file,
+)
+from locky.strength import is_weak
 from locky.translations import t
 
 if sys.platform == "darwin":
@@ -41,6 +48,8 @@ class Locky(toga.App):
             platform.platform(),
         )
         self.selection: list[Path] = []
+        self.key = b""  # clave del fichero llave; vacía si no se usa
+        self.key_path = None
         self.busy = False
         self.hovering = False
         self.zone_size = (0, 0)
@@ -73,6 +82,10 @@ class Locky(toga.App):
             children=[self.drop_zone], direction=COLUMN, flex=1
         )
         self.password = toga.PasswordInput(width=260)
+        self.key_label = toga.Label("")
+        self.key_button = toga.Button("", on_press=self.toggle_key)
+        self.new_key_button = toga.Button(t("llave.crear"), on_press=self.create_key)
+        self.show_key()
         self.decrypt_button = self.action_button(self.decrypt_selection, DARK_GREY)
         self.encrypt_button = self.action_button(self.encrypt_selection, RED)
         self.set_button_text(self.decrypt_button, t("boton.descifrar"))
@@ -88,6 +101,16 @@ class Locky(toga.App):
                     children=[
                         toga.Box(
                             children=[toga.Label(t("contrasena")), self.password],
+                            direction=ROW,
+                            align_items=CENTER,
+                            gap=10,
+                        ),
+                        toga.Box(
+                            children=[
+                                self.key_label,
+                                self.key_button,
+                                self.new_key_button,
+                            ],
                             direction=ROW,
                             align_items=CENTER,
                             gap=10,
@@ -248,6 +271,51 @@ class Locky(toga.App):
             self.main_area.clear()
             self.main_area.add(wanted)
 
+    # Fichero llave
+
+    def show_key(self):
+        name = self.key_path.name if self.key_path else t("llave.ninguna")
+        self.key_label.text = t("llave.estado", nombre=name)
+        self.key_button.text = t("llave.quitar" if self.key else "llave.elegir")
+
+    def set_key(self, path=None, key=b""):
+        self.key_path, self.key = path, key
+        self.show_key()
+
+    async def toggle_key(self, widget, **kwargs):
+        """Quita la llave en uso o, si no hay ninguna, pide que se elija."""
+        if self.busy:
+            return
+        if self.key:
+            self.set_key()
+            return
+        path = await self.main_window.dialog(toga.OpenFileDialog(t("llave.elegir")))
+        if path:
+            await self.load_key(path, read_key_file)
+
+    async def create_key(self, widget, **kwargs):
+        if self.busy:
+            return
+        path = await self.main_window.dialog(
+            toga.SaveFileDialog(t("llave.crear"), "Locky.key", file_types=["key"])
+        )
+        if path and await self.load_key(path, create_key_file):
+            log.info("Fichero llave creado")
+            await self.main_window.dialog(
+                toga.InfoDialog(t("llave.creada.titulo"), t("llave.creada.texto"))
+            )
+
+    async def load_key(self, path, function):
+        """Lee o crea la llave y la deja en uso. Devuelve si se ha podido."""
+        try:
+            key = function(path)
+        except (LockyError, OSError) as error:
+            log.warning("Fallo con el fichero llave: %s", describe(error))
+            await self.show_error(error_text(error))
+            return False
+        self.set_key(path, key)
+        return True
+
     # Cifrado y descifrado
 
     @staticmethod
@@ -257,6 +325,19 @@ class Locky(toga.App):
             macos.style_button(button, button.style.background_color)
 
     async def encrypt_selection(self, widget, **kwargs):
+        if self.busy:
+            return
+        if self.key and contains(self.selection, self.key_path):
+            await self.show_error(t("error.llave_en_seleccion"))
+            return
+        password = self.password.value
+        if self.selection and password and is_weak(password):
+            log.info("Aviso de contraseña débil")
+            if not await self.main_window.dialog(
+                toga.ConfirmDialog(t("debil.titulo"), t("debil.texto"))
+            ):
+                self.password.focus()
+                return
         await self.process_selection(self.encrypt_button, "cifrar", encrypt_all)
 
     async def decrypt_selection(self, widget, **kwargs):
@@ -277,11 +358,16 @@ class Locky(toga.App):
         self.set_button_text(
             button, t("boton.cifrando" if action == "cifrar" else "boton.descifrando")
         )
-        log.info("Inicio de %s: %d elementos", action, len(self.selection))
+        log.info(
+            "Inicio de %s: %d elementos, %s fichero llave",
+            action,
+            len(self.selection),
+            "con" if self.key else "sin",
+        )
         start = time.monotonic()
         try:
             created, failed = await asyncio.to_thread(
-                function, list(self.selection), self.password.value
+                function, list(self.selection), self.password.value, self.key
             )
         except Exception as error:
             log.error(
@@ -330,6 +416,12 @@ def error_text(error):
     return t(str(error)) if isinstance(error, LockyError) else str(error)
 
 
+def contains(paths, target):
+    """Indica si ``target`` es una de las rutas o está dentro de alguna."""
+    target = target.resolve()
+    return any(target.is_relative_to(path.resolve()) for path in paths)
+
+
 def process_all(paths, function):
     """Aplica la función a cada ruta; devuelve lo creado y los errores por ruta."""
     created, failed = [], {}
@@ -341,13 +433,13 @@ def process_all(paths, function):
     return created, failed
 
 
-def encrypt_all(paths, password):
-    return process_all(paths, Encryptor(password).encrypt)
+def encrypt_all(paths, password, key=b""):
+    return process_all(paths, Encryptor(password, key).encrypt)
 
 
-def decrypt_all(paths, password):
+def decrypt_all(paths, password, key=b""):
     """Descifra cada ``.locky`` en su propia carpeta, sin sobrescribir nada."""
-    return process_all(paths, lambda path: decrypt(path, password, path.parent))
+    return process_all(paths, lambda path: decrypt(path, password, path.parent, key))
 
 
 def main():

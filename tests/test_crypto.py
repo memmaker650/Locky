@@ -1,10 +1,12 @@
 import os
+from pathlib import Path
 
 import pytest
 
 from locky import crypto
-from locky.app import decrypt_all, encrypt_all
+from locky.app import contains, decrypt_all, encrypt_all
 from locky.crypto import CHUNK_SIZE, HEADER_SIZE, TAG_SIZE, Encryptor, LockyError
+from locky.strength import is_weak
 
 
 @pytest.fixture(autouse=True)
@@ -150,3 +152,94 @@ def test_decrypt_all_writes_next_to_the_source(tmp_path):
     assert original.read_text() == "hola"
     assert {str(error) for error in failed.values()} == {"error.no_es_locky"}
     assert list(failed) == [original, folder]
+
+
+# Fichero llave
+
+
+def test_key_file_is_required_and_must_match(tmp_path, out):
+    key = crypto.create_key_file(tmp_path / "Locky.key")
+    other = crypto.create_key_file(tmp_path / "otra.key")
+    source = tmp_path / "a.txt"
+    source.write_text("hola")
+    encrypted = Encryptor("clave", key).encrypt(source)
+
+    with pytest.raises(LockyError, match="falta_llave"):
+        crypto.decrypt(encrypted, "clave", out)
+    for password, wrong in (("clave", other), ("mala", key)):
+        with pytest.raises(LockyError, match="contrasena_o_danado"):
+            crypto.decrypt(encrypted, password, out, wrong)
+    assert not list(out.iterdir())
+
+    key = crypto.read_key_file(tmp_path / "Locky.key")
+    assert crypto.decrypt(encrypted, "clave", out, key).read_text() == "hola"
+
+
+def test_key_marker_cannot_be_removed(tmp_path, out):
+    source = tmp_path / "a.txt"
+    source.write_text("hola")
+    encrypted = Encryptor("clave", b"k" * crypto.KEY_SIZE).encrypt(source)
+    encrypted.write_bytes(crypto.MAGIC + encrypted.read_bytes()[len(crypto.MAGIC) :])
+    with pytest.raises(LockyError, match="contrasena_o_danado"):
+        crypto.decrypt(encrypted, "clave", out)
+
+
+def test_key_is_ignored_for_files_encrypted_without_it(tmp_path, out):
+    source = tmp_path / "a.txt"
+    source.write_text("hola")
+    encrypted = Encryptor("clave").encrypt(source)
+    assert encrypted.read_bytes().startswith(crypto.MAGIC)
+    key = b"k" * crypto.KEY_SIZE
+    assert crypto.decrypt(encrypted, "clave", out, key).read_text() == "hola"
+
+
+def test_files_from_the_previous_version_still_open(tmp_path, monkeypatch):
+    monkeypatch.undo()  # con los parámetros reales de Argon2
+    old = Path(__file__).parent / "data" / "version1.locky"
+    result = crypto.decrypt(old, "clave de prueba", tmp_path)
+    assert result.read_text() == "cifrado antes de los ficheros llave"
+
+
+def test_key_file_is_private_and_never_replaced(tmp_path):
+    path = tmp_path / "Locky.key"
+    key = crypto.create_key_file(path)
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600
+    with pytest.raises(LockyError, match="llave_ya_existe"):
+        crypto.create_key_file(path)
+    assert crypto.read_key_file(path) == key
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"", b"\xff\xd8\xff", b"hola", b"LOCKY-KEY-1\nabcd", b"OTRA\n" + b"00" * 32],
+)
+def test_rejects_other_files_as_key(tmp_path, content):
+    path = tmp_path / "foto.jpg"
+    path.write_bytes(content)
+    with pytest.raises(LockyError, match="llave_no_valida"):
+        crypto.read_key_file(path)
+
+
+def test_finds_the_key_inside_the_selection(tmp_path):
+    key = tmp_path / "carpeta" / "Locky.key"
+    assert contains([tmp_path / "a.txt", tmp_path / "carpeta"], key)
+    assert contains([key], key)
+    assert not contains([tmp_path / "carp", tmp_path / "carpeta" / "b"], key)
+
+
+# Contraseñas débiles
+
+
+@pytest.mark.parametrize(
+    "password", ["123456", "contraseña123", "qwertyuiop", "Barcelona2024", "a" * 100]
+)
+def test_weak_passwords(password):
+    assert is_weak(password)
+
+
+@pytest.mark.parametrize(
+    "password", ["caballo lunar tejado vino roca", "T7#kq9!vLp2z", "kdjwqpzmxvbt" * 10]
+)
+def test_strong_passwords(password):
+    assert not is_weak(password)

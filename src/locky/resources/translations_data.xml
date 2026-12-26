@@ -36,9 +36,26 @@ Los ficheros .locky siguen en su sitio.</text>
     <text key="error.inesperado">No se ha podido completar: {error}</text>
     <text key="error.sin_seleccion">Selecciona antes algún fichero o carpeta.</text>
     <text key="error.sin_contrasena">Escribe una contraseña.</text>
-    <text key="error.contrasena_o_danado">La contraseña no es correcta o el fichero está dañado.</text>
+    <text key="error.contrasena_o_danado">La contraseña o el fichero llave no son correctos, o el fichero está dañado.</text>
     <text key="error.no_es_locky">No es un fichero de Locky.</text>
     <text key="error.tipo_no_valido">Solo se pueden cifrar ficheros y carpetas.</text>
+    <text key="llave.estado">Fichero llave (opcional): {nombre}</text>
+    <text key="llave.ninguna">ninguno</text>
+    <text key="llave.elegir">Elegir…</text>
+    <text key="llave.quitar">Quitar</text>
+    <text key="llave.crear">Crear llave…</text>
+    <text key="llave.creada.titulo">Fichero llave creado</text>
+    <text key="llave.creada.texto">Lo que cifres mientras esté elegido solo se podrá abrir con la contraseña y este fichero.
+
+Guárdalo en un lugar distinto de los ficheros cifrados, como una memoria USB, y haz otra copia. Si lo pierdes, no habrá forma de recuperar los datos.</text>
+    <text key="debil.titulo">La contraseña es fácil de adivinar</text>
+    <text key="debil.texto">Quien consiga el fichero cifrado podrá probar muchas contraseñas por segundo. Es mejor usar cinco o más palabras al azar.
+
+¿Cifrar de todos modos con esta contraseña?</text>
+    <text key="error.falta_llave">Se cifró con un fichero llave. Elígelo para poder abrirlo.</text>
+    <text key="error.llave_no_valida">No es un fichero llave de Locky.</text>
+    <text key="error.llave_ya_existe">Ya existe un fichero con ese nombre y no se sustituye, porque podría ser una llave en uso. Elige otro nombre.</text>
+    <text key="error.llave_en_seleccion">El fichero llave está entre los elementos que vas a cifrar. Quítalo o muévelo a otro sitio: no se puede guardar dentro de lo que abre.</text>
   </language>
   <language code="en" name="English" flag="🇬🇧">
     <text key="zona.titulo">Drag files or folders here</text>
@@ -71,9 +88,26 @@ The .locky files are still in place.</text>
     <text key="error.inesperado">Could not complete: {error}</text>
     <text key="error.sin_seleccion">Select a file or folder first.</text>
     <text key="error.sin_contrasena">Enter a password.</text>
-    <text key="error.contrasena_o_danado">The password is wrong or the file is damaged.</text>
+    <text key="error.contrasena_o_danado">The password or the key file is wrong, or the file is damaged.</text>
     <text key="error.no_es_locky">Not a Locky file.</text>
     <text key="error.tipo_no_valido">Only files and folders can be encrypted.</text>
+    <text key="llave.estado">Key file (optional): {nombre}</text>
+    <text key="llave.ninguna">none</text>
+    <text key="llave.elegir">Choose…</text>
+    <text key="llave.quitar">Remove</text>
+    <text key="llave.crear">Create key…</text>
+    <text key="llave.creada.titulo">Key file created</text>
+    <text key="llave.creada.texto">Anything you encrypt while it is selected can only be opened with the password and this file.
+
+Keep it somewhere other than the encrypted files, such as a USB stick, and make another copy. If you lose it, there is no way to recover the data.</text>
+    <text key="debil.titulo">This password is easy to guess</text>
+    <text key="debil.texto">Anyone who gets the encrypted file can try many passwords per second. Five or more random words are a better choice.
+
+Encrypt with this password anyway?</text>
+    <text key="error.falta_llave">It was encrypted with a key file. Choose that file to open it.</text>
+    <text key="error.llave_no_valida">Not a Locky key file.</text>
+    <text key="error.llave_ya_existe">A file with that name already exists and will not be replaced, because it could be a key in use. Choose another name.</text>
+    <text key="error.llave_en_seleccion">The key file is among the items you are about to encrypt. Remove it or move it elsewhere: it cannot be stored inside what it opens.</text>
   </language>
   <language code="fr" name="Français" flag="🇫🇷">
     <text key="zona.titulo">Glissez ici des fichiers ou des dossiers</text>
@@ -106,8 +140,25 @@ Les fichiers .locky sont toujours en place.</text>
     <text key="error.inesperado">Impossible de terminer : {error}</text>
     <text key="error.sin_seleccion">Sélectionnez d'abord un fichier ou un dossier.</text>
     <text key="error.sin_contrasena">Saisissez un mot de passe.</text>
-    <text key="error.contrasena_o_danado">Le mot de passe est incorrect ou le fichier est endommagé.</text>
+    <text key="error.contrasena_o_danado">Le mot de passe ou le fichier clé est incorrect, ou le fichier est endommagé.</text>
     <text key="error.no_es_locky">Ce n'est pas un fichier Locky.</text>
     <text key="error.tipo_no_valido">Seuls les fichiers et les dossiers peuvent être chiffrés.</text>
+    <text key="llave.estado">Fichier clé (facultatif) : {nombre}</text>
+    <text key="llave.ninguna">aucun</text>
+    <text key="llave.elegir">Choisir…</text>
+    <text key="llave.quitar">Retirer</text>
+    <text key="llave.crear">Créer une clé…</text>
+    <text key="llave.creada.titulo">Fichier clé créé</text>
+    <text key="llave.creada.texto">Ce que vous chiffrez tant qu'il est sélectionné ne pourra être ouvert qu'avec le mot de passe et ce fichier.
+
+Conservez-le ailleurs que les fichiers chiffrés, par exemple sur une clé USB, et faites-en une autre copie. Si vous le perdez, les données seront irrécupérables.</text>
+    <text key="debil.titulo">Ce mot de passe est facile à deviner</text>
+    <text key="debil.texto">Quiconque obtient le fichier chiffré peut essayer de nombreux mots de passe par seconde. Mieux vaut utiliser au moins cinq mots au hasard.
+
+Chiffrer quand même avec ce mot de passe ?</text>
+    <text key="error.falta_llave">Il a été chiffré avec un fichier clé. Choisissez ce fichier pour l'ouvrir.</text>
+    <text key="error.llave_no_valida">Ce n'est pas un fichier clé de Locky.</text>
+    <text key="error.llave_ya_existe">Un fichier portant ce nom existe déjà et ne sera pas remplacé, car il pourrait s'agir d'une clé utilisée. Choisissez un autre nom.</text>
+    <text key="error.llave_en_seleccion">Le fichier clé fait partie des éléments à chiffrer. Retirez-le ou déplacez-le : il ne peut pas être conservé dans ce qu'il ouvre.</text>
   </language>
 </translations>

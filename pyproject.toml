@@ -26,6 +26,7 @@ test_sources = [
 
 requires = [
     "cryptography~=51.0",
+    "zxcvbn~=4.5",
 ]
 test_requires = [
     "pytest",
