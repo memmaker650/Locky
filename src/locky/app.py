@@ -10,7 +10,8 @@ from pathlib import Path
 
 import toga
 from toga.fonts import SYSTEM
-from toga.style.pack import CENTER, COLUMN, ROW
+from toga.colors import TRANSPARENT
+from toga.style.pack import CENTER, COLUMN, RIGHT, ROW
 
 from locky import translations
 from locky.app_log import describe, setup_logging, trace
@@ -21,7 +22,13 @@ from locky.crypto import (
     decrypt,
     read_key_file,
 )
-from locky.strength import is_weak
+from locky.strength import (
+    MEDIUM,
+    STRONG,
+    VERY_STRONG,
+    WEAK,
+    password_strength,
+)
 from locky.translations import t
 
 if sys.platform == "darwin":
@@ -36,6 +43,16 @@ DARK_GREY = "#636366"
 WHITE = "#FFFFFF"
 GREY = "#8E8E93"
 BLUE = "#0A84FF"
+FLAG_WIDTH = 60
+# Ancho de la etiqueta y del indicador: iguales, para que la contraseña quede centrada.
+PASSWORD_SIDE_WIDTH = 100
+STRENGTH_TEXT = "#1C1C1E"
+STRENGTH_COLORS = {
+    WEAK: "#FF5A52",  # rojo
+    MEDIUM: "#FF9F0A",  # naranja
+    STRONG: "#FFD60A",  # amarillo
+    VERY_STRONG: "#32D74B",  # verde
+}
 
 
 class Locky(toga.App):
@@ -69,7 +86,10 @@ class Locky(toga.App):
     def build_window(self):
         """Crea el contenido y los menús en el idioma activo."""
         self.language_button = toga.Button(
-            translations.current().flag, on_press=self.change_language, font_size=22
+            translations.current().flag,
+            on_press=self.change_language,
+            font_size=22,
+            width=FLAG_WIDTH,
         )
         self.drop_zone = toga.Canvas(
             flex=1, on_press=self.on_zone_press, on_resize=self.draw_zone
@@ -81,7 +101,14 @@ class Locky(toga.App):
         self.main_area = toga.Box(
             children=[self.drop_zone], direction=COLUMN, flex=1
         )
-        self.password = toga.PasswordInput(width=260)
+        self.password = toga.PasswordInput(width=260, on_change=self.show_strength)
+        self.strength_label = toga.Label(
+            "",
+            width=PASSWORD_SIDE_WIDTH,
+            text_align=CENTER,
+            font_weight="bold",
+            color=STRENGTH_TEXT,
+        )
         self.key_label = toga.Label("")
         self.key_button = toga.Button("", on_press=self.toggle_key)
         self.new_key_button = toga.Button(t("llave.crear"), on_press=self.create_key)
@@ -93,14 +120,19 @@ class Locky(toga.App):
 
         self.main_window.content = toga.Box(
             children=[
-                toga.Box(
-                    children=[toga.Box(flex=1), self.language_button], direction=ROW
-                ),
                 self.main_area,
                 toga.Box(
                     children=[
                         toga.Box(
-                            children=[toga.Label(t("contrasena")), self.password],
+                            children=[
+                                toga.Label(
+                                    t("contrasena"),
+                                    width=PASSWORD_SIDE_WIDTH,
+                                    text_align=RIGHT,
+                                ),
+                                self.password,
+                                self.strength_label,
+                            ],
                             direction=ROW,
                             align_items=CENTER,
                             gap=10,
@@ -115,13 +147,22 @@ class Locky(toga.App):
                             align_items=CENTER,
                             gap=10,
                         ),
-                        toga.Box(
-                            children=[self.decrypt_button, self.encrypt_button],
-                            direction=ROW,
-                            gap=16,
-                        ),
                     ],
                     direction=COLUMN,
+                    align_items=CENTER,
+                    gap=16,
+                ),
+                toga.Box(
+                    children=[
+                        self.language_button,
+                        toga.Box(flex=1),
+                        self.decrypt_button,
+                        self.encrypt_button,
+                        toga.Box(flex=1),
+                        # Compensa la bandera para que los botones queden centrados.
+                        toga.Box(width=FLAG_WIDTH),
+                    ],
+                    direction=ROW,
                     align_items=CENTER,
                     gap=16,
                 ),
@@ -271,10 +312,21 @@ class Locky(toga.App):
             self.main_area.clear()
             self.main_area.add(wanted)
 
+    def show_strength(self, widget=None, **kwargs):
+        """Actualiza el indicador de fortaleza mientras se escribe la contraseña."""
+        password = self.password.value
+        if password:
+            level = password_strength(password)
+            self.strength_label.text = t(f"fortaleza.{level}")
+            self.strength_label.style.background_color = STRENGTH_COLORS[level]
+        else:
+            self.strength_label.text = ""
+            self.strength_label.style.background_color = TRANSPARENT
+
     # Fichero llave
 
     def show_key(self):
-        name = self.key_path.name if self.key_path else t("llave.ninguna")
+        name = self.key_path.name if self.key_path else "   "
         self.key_label.text = t("llave.estado", nombre=name)
         self.key_button.text = t("llave.quitar" if self.key else "llave.elegir")
 
@@ -331,7 +383,7 @@ class Locky(toga.App):
             await self.show_error(t("error.llave_en_seleccion"))
             return
         password = self.password.value
-        if self.selection and password and is_weak(password):
+        if self.selection and password and password_strength(password) == WEAK:
             log.info("Aviso de contraseña débil")
             if not await self.main_window.dialog(
                 toga.ConfirmDialog(t("debil.titulo"), t("debil.texto"))

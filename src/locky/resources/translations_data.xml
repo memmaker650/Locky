@@ -14,6 +14,10 @@
     <text key="lista.carpeta">Carpeta</text>
     <text key="lista.fichero">Fichero</text>
     <text key="contrasena">Contraseña</text>
+    <text key="fortaleza.debil">Débil</text>
+    <text key="fortaleza.media">Media</text>
+    <text key="fortaleza.fuerte">Fuerte</text>
+    <text key="fortaleza.muy_fuerte">Muy fuerte</text>
     <text key="boton.cifrar">Cifrar</text>
     <text key="boton.descifrar">Descifrar</text>
     <text key="boton.cifrando">Cifrando…</text>
@@ -40,7 +44,6 @@ Los ficheros .locky siguen en su sitio.</text>
     <text key="error.no_es_locky">No es un fichero de Locky.</text>
     <text key="error.tipo_no_valido">Solo se pueden cifrar ficheros y carpetas.</text>
     <text key="llave.estado">Fichero llave (opcional): {nombre}</text>
-    <text key="llave.ninguna">ninguno</text>
     <text key="llave.elegir">Elegir…</text>
     <text key="llave.quitar">Quitar</text>
     <text key="llave.crear">Crear llave…</text>
@@ -66,6 +69,10 @@ Guárdalo en un lugar distinto de los ficheros cifrados, como una memoria USB, y
     <text key="lista.carpeta">Folder</text>
     <text key="lista.fichero">File</text>
     <text key="contrasena">Password</text>
+    <text key="fortaleza.debil">Weak</text>
+    <text key="fortaleza.media">Medium</text>
+    <text key="fortaleza.fuerte">Strong</text>
+    <text key="fortaleza.muy_fuerte">Very strong</text>
     <text key="boton.cifrar">Encrypt</text>
     <text key="boton.descifrar">Decrypt</text>
     <text key="boton.cifrando">Encrypting…</text>
@@ -92,7 +99,6 @@ The .locky files are still in place.</text>
     <text key="error.no_es_locky">Not a Locky file.</text>
     <text key="error.tipo_no_valido">Only files and folders can be encrypted.</text>
     <text key="llave.estado">Key file (optional): {nombre}</text>
-    <text key="llave.ninguna">none</text>
     <text key="llave.elegir">Choose…</text>
     <text key="llave.quitar">Remove</text>
     <text key="llave.crear">Create key…</text>
@@ -118,6 +124,10 @@ Encrypt with this password anyway?</text>
     <text key="lista.carpeta">Dossier</text>
     <text key="lista.fichero">Fichier</text>
     <text key="contrasena">Mot de passe</text>
+    <text key="fortaleza.debil">Faible</text>
+    <text key="fortaleza.media">Moyen</text>
+    <text key="fortaleza.fuerte">Fort</text>
+    <text key="fortaleza.muy_fuerte">Très fort</text>
     <text key="boton.cifrar">Chiffrer</text>
     <text key="boton.descifrar">Déchiffrer</text>
     <text key="boton.cifrando">Chiffrement…</text>
@@ -144,7 +154,6 @@ Les fichiers .locky sont toujours en place.</text>
     <text key="error.no_es_locky">Ce n'est pas un fichier Locky.</text>
     <text key="error.tipo_no_valido">Seuls les fichiers et les dossiers peuvent être chiffrés.</text>
     <text key="llave.estado">Fichier clé (facultatif) : {nombre}</text>
-    <text key="llave.ninguna">aucun</text>
     <text key="llave.elegir">Choisir…</text>
     <text key="llave.quitar">Retirer</text>
     <text key="llave.crear">Créer une clé…</text>

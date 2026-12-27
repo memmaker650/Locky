@@ -6,7 +6,6 @@ import pytest
 from locky import crypto
 from locky.app import contains, decrypt_all, encrypt_all
 from locky.crypto import CHUNK_SIZE, HEADER_SIZE, TAG_SIZE, Encryptor, LockyError
-from locky.strength import is_weak
 
 
 @pytest.fixture(autouse=True)
@@ -226,20 +225,3 @@ def test_finds_the_key_inside_the_selection(tmp_path):
     assert contains([tmp_path / "a.txt", tmp_path / "carpeta"], key)
     assert contains([key], key)
     assert not contains([tmp_path / "carp", tmp_path / "carpeta" / "b"], key)
-
-
-# Contraseñas débiles
-
-
-@pytest.mark.parametrize(
-    "password", ["123456", "contraseña123", "qwertyuiop", "Barcelona2024", "a" * 100]
-)
-def test_weak_passwords(password):
-    assert is_weak(password)
-
-
-@pytest.mark.parametrize(
-    "password", ["caballo lunar tejado vino roca", "T7#kq9!vLp2z", "kdjwqpzmxvbt" * 10]
-)
-def test_strong_passwords(password):
-    assert not is_weak(password)

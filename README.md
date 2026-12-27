@@ -67,8 +67,12 @@ adivinando la contraseña.
   también se puede imprimir.
 - Locky nunca sustituye un fichero llave que ya exista ni recuerda cuál se usó.
 
-Al cifrar, Locky avisa si la contraseña es fácil de adivinar. La comprobación se hace
-en el propio ordenador con [zxcvbn](https://github.com/dwolfhub/zxcvbn-python).
+Mientras se escribe la contraseña, un indicador muestra su fortaleza: débil (rojo),
+media (naranja), fuerte (amarillo) o muy fuerte (verde). Para ser muy fuerte necesita
+10 caracteres o más, números, al menos dos caracteres especiales y ninguna palabra
+legible. Al cifrar con una débil, Locky pide confirmación. La comprobación se hace en
+el propio ordenador con [zxcvbn](https://github.com/dwolfhub/zxcvbn-python) y la lista
+de palabras de `src/locky/resources/common_words.txt`.
 
 ## Ficheros de log
 
