@@ -30,7 +30,7 @@
     <text key="fin.cifrar.titulo">Cifrado terminado</text>
     <text key="fin.cifrar.texto">{nombres}
 
-Los originales siguen en su sitio, sin cifrar.</text>
+Los originales se han borrado. Solo podrás recuperarlos con la contraseña y, si la has usado, la llave.</text>
     <text key="fin.descifrar.titulo">Descifrado terminado</text>
     <text key="fin.descifrar.texto">{nombres}
 
@@ -81,6 +81,10 @@ Los ficheros se cifran aparte, con su propia contraseña.</text>
     <text key="puerta.guardar_cambios">Guardar cambios</text>
     <text key="puerta.cancelar">Cancelar</text>
     <text key="puerta.motivo_cambio">cambiar el acceso a Locky</text>
+    <text key="contrasena.repetir">Repítela para cifrar</text>
+    <text key="error.no_coinciden">La contraseña repetida no coincide. Al cifrar se borra el original, así que un error al escribirla impediría recuperarlo.</text>
+    <text key="error.no_verificado">No se ha podido comprobar la copia cifrada. El original sigue en su sitio, sin cifrar.</text>
+    <text key="error.no_borrado">Se ha cifrado, pero no se ha podido borrar todo el original. Revisa lo que queda.</text>
   </language>
   <language code="en" name="English" flag="🇬🇧">
     <text key="zona.titulo">Drag files or folders here</text>
@@ -107,7 +111,7 @@ Los ficheros se cifran aparte, con su propia contraseña.</text>
     <text key="fin.cifrar.titulo">Encryption finished</text>
     <text key="fin.cifrar.texto">{nombres}
 
-The originals are still in place, unencrypted.</text>
+The originals have been deleted. You can only recover them with the password and, if you used one, the key file.</text>
     <text key="fin.descifrar.titulo">Decryption finished</text>
     <text key="fin.descifrar.texto">{nombres}
 
@@ -158,6 +162,10 @@ Files are encrypted separately, with their own password.</text>
     <text key="puerta.guardar_cambios">Save changes</text>
     <text key="puerta.cancelar">Cancel</text>
     <text key="puerta.motivo_cambio">change access to Locky</text>
+    <text key="contrasena.repetir">Repeat it to encrypt</text>
+    <text key="error.no_coinciden">The repeated password does not match. Encrypting deletes the original, so a typing mistake would make it impossible to recover.</text>
+    <text key="error.no_verificado">The encrypted copy could not be verified. The original is still in place, unencrypted.</text>
+    <text key="error.no_borrado">It was encrypted, but the original could not be fully deleted. Check what is left.</text>
   </language>
   <language code="fr" name="Français" flag="🇫🇷">
     <text key="zona.titulo">Glissez ici des fichiers ou des dossiers</text>
@@ -184,7 +192,7 @@ Files are encrypted separately, with their own password.</text>
     <text key="fin.cifrar.titulo">Chiffrement terminé</text>
     <text key="fin.cifrar.texto">{nombres}
 
-Les originaux sont toujours en place, non chiffrés.</text>
+Les originaux ont été supprimés. Vous ne pourrez les récupérer qu'avec le mot de passe et, si vous l'avez utilisé, le fichier clé.</text>
     <text key="fin.descifrar.titulo">Déchiffrement terminé</text>
     <text key="fin.descifrar.texto">{nombres}
 
@@ -235,5 +243,9 @@ Les fichiers sont chiffrés à part, avec leur propre mot de passe.</text>
     <text key="puerta.guardar_cambios">Enregistrer</text>
     <text key="puerta.cancelar">Annuler</text>
     <text key="puerta.motivo_cambio">modifier l'accès à Locky</text>
+    <text key="contrasena.repetir">Répétez-le pour chiffrer</text>
+    <text key="error.no_coinciden">Le mot de passe répété ne correspond pas. Le chiffrement supprime l'original : une faute de frappe empêcherait de le récupérer.</text>
+    <text key="error.no_verificado">La copie chiffrée n'a pas pu être vérifiée. L'original est toujours en place, non chiffré.</text>
+    <text key="error.no_borrado">Le chiffrement est fait, mais l'original n'a pas pu être entièrement supprimé. Vérifiez ce qui reste.</text>
   </language>
 </translations>

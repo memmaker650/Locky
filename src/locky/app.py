@@ -137,6 +137,8 @@ class Locky(toga.App):
             children=[self.drop_zone], direction=COLUMN, flex=1
         )
         self.password = toga.PasswordInput(width=260, on_change=self.show_strength)
+        # Al cifrar se borra el original: una errata lo haría irrecuperable.
+        self.repeat = toga.PasswordInput(width=260, placeholder=t("contrasena.repetir"))
         self.strength_label = toga.Label(
             "",
             width=PASSWORD_SIDE_WIDTH,
@@ -172,6 +174,7 @@ class Locky(toga.App):
                             align_items=CENTER,
                             gap=10,
                         ),
+                        self.repeat,
                         toga.Box(
                             children=[
                                 self.key_label,
@@ -281,9 +284,9 @@ class Locky(toga.App):
         if self.door:
             self.door.build()
             return
-        password = self.password.value
+        password, repeat = self.password.value, self.repeat.value
         self.build_window()
-        self.password.value = password
+        self.password.value, self.repeat.value = password, repeat
         self.password.focus()
 
     # Zona de arrastre
@@ -430,6 +433,10 @@ class Locky(toga.App):
             await self.show_error(t("error.llave_en_seleccion"))
             return
         password = self.password.value
+        if self.selection and password and password != self.repeat.value:
+            await self.show_error(t("error.no_coinciden"))
+            self.repeat.focus()
+            return
         if self.selection and password and password_strength(password) == WEAK:
             log.info("Aviso de contraseña débil")
             if not await self.main_window.dialog(
@@ -453,7 +460,7 @@ class Locky(toga.App):
             return
 
         self.busy = True
-        self.password.enabled = False
+        self.password.enabled = self.repeat.enabled = False
         self.set_button_text(
             button, t("boton.cifrando" if action == "cifrar" else "boton.descifrando")
         )
@@ -476,7 +483,7 @@ class Locky(toga.App):
             return
         finally:
             self.busy = False
-            self.password.enabled = True
+            self.password.enabled = self.repeat.enabled = True
             self.set_button_text(button, t(f"boton.{action}"))
 
         for error in failed.values():
@@ -499,7 +506,7 @@ class Locky(toga.App):
                 t("error.parcial", hechos=len(created), detalles=details)
             )
         else:
-            self.password.value = ""
+            self.password.value = self.repeat.value = ""
             names = "\n".join(path.name for path in created)
             await self.main_window.dialog(
                 toga.InfoDialog(
@@ -532,8 +539,19 @@ def process_all(paths, function):
     return created, failed
 
 
+def outermost(paths):
+    """Quita lo que ya está dentro de otra ruta de la lista."""
+    kept = []
+    for path in sorted(paths, key=lambda path: len(path.resolve().parts)):
+        if not any(path.resolve().is_relative_to(other.resolve()) for other in kept):
+            kept.append(path)
+    return [path for path in paths if path in kept]
+
+
 def encrypt_all(paths, password, key=b""):
-    return process_all(paths, Encryptor(password, key).encrypt)
+    """Cifra cada elemento y borra el original."""
+    # Un fichero cuya carpeta también se cifra se borraría con ella.
+    return process_all(outermost(paths), Encryptor(password, key).encrypt_and_delete)
 
 
 def decrypt_all(paths, password, key=b""):

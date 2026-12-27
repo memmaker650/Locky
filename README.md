@@ -54,6 +54,19 @@ la clave maestra no pierde ningún dato.
 *Archivo → Cambiar el acceso…* permite cambiar la clave maestra y activar o quitar la
 huella; pide antes la clave actual o la huella. Si no puedes entrar, cierra Locky y borra `~/Library/Application Support/com.SkullWithGasMask/Locky/access.json`.
 
+## Cifrar
+
+Añade ficheros o carpetas, escribe la contraseña dos veces y pulsa *Cifrar*. Junto a
+cada original aparece un `.locky` y **el original se borra**, sin pasar por la papelera.
+Antes de borrarlo, Locky descifra el `.locky` y lo compara con el original: si algo no
+coincide, el original se queda y el `.locky` se descarta.
+
+- Sin la contraseña (y la llave, si la usas) no hay forma de recuperar los datos.
+- Se guardan los nombres, el contenido, las fechas y los permisos, pero no las etiquetas
+  ni los comentarios del Finder.
+- El borrado no alcanza a otras copias, como las de Time Machine o iCloud, y un programa
+  de recuperación podría encontrar restos en el disco. FileVault evita esto último.
+
 ## Descifrar
 
 Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*

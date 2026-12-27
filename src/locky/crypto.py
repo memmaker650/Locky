@@ -19,9 +19,11 @@ Los enlaces simbólicos que haya dentro de una carpeta se guardan como enlaces:
 no se cifra el contenido al que apuntan.
 """
 
+import contextlib
 import io
 import os
 import shutil
+import stat
 import tarfile
 import tempfile
 import unicodedata
@@ -32,6 +34,11 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+try:
+    from fcntl import F_FULLFSYNC, fcntl
+except ImportError:  # solo existe en macOS
+    F_FULLFSYNC = None
 
 EXTENSION = ".locky"
 MAGIC = b"LOCKY\x01"
@@ -187,6 +194,68 @@ def _available_path(path: Path) -> Path:
     return candidate
 
 
+def _flush(fd: int):
+    """Espera a que los datos estén en el disco y no solo en su memoria."""
+    if F_FULLFSYNC is not None:
+        with contextlib.suppress(OSError):  # no todos los discos lo admiten
+            fcntl(fd, F_FULLFSYNC)
+            return
+    os.fsync(fd)
+
+
+def _flush_folder(folder: Path):
+    """Asegura en el disco los nombres de una carpeta, donde el sistema lo permite."""
+    if os.name == "posix":
+        with contextlib.suppress(OSError):
+            fd = os.open(folder, os.O_RDONLY)
+            try:
+                _flush(fd)
+            finally:
+                os.close(fd)
+
+
+def _signature(path: Path) -> tuple:
+    info = path.lstat()
+    # La fecha de una carpeta cambia al borrar lo que contiene.
+    changed = None if stat.S_ISDIR(info.st_mode) else (info.st_size, info.st_mtime_ns)
+    return info.st_ino, stat.S_IFMT(info.st_mode), changed
+
+
+def _same_content(archive, member, path: Path) -> bool:
+    """Compara un elemento cifrado con el que hay en el disco."""
+    mode = path.lstat().st_mode
+    if member.isdir():
+        return stat.S_ISDIR(mode)
+    if member.issym():
+        return stat.S_ISLNK(mode) and os.readlink(path) == member.linkname
+    if not stat.S_ISREG(mode):
+        return False
+    if member.islnk():  # otro nombre de un fichero que ya se ha comparado
+        first = path.parents[len(Path(member.name).parts) - 1] / member.linkname
+        return first.samefile(path)
+    if not member.isreg():
+        return False
+    copy = archive.extractfile(member)
+    with open(path, "rb") as original:
+        while chunk := original.read(CHUNK_SIZE):
+            if copy.read(len(chunk)) != chunk:
+                return False
+    return not copy.read(1)
+
+
+def _contents(source: Path) -> set[Path]:
+    """Todo lo que hay en ``source``, incluida ella misma, sin seguir enlaces."""
+
+    def fail(error):
+        raise error
+
+    found = {source}
+    if source.is_dir():
+        for folder, folders, files in os.walk(source, onerror=fail):
+            found.update(Path(folder) / name for name in folders + files)
+    return found
+
+
 class Encryptor:
     """Cifra varios elementos con una contraseña que solo se deriva una vez."""
 
@@ -196,7 +265,7 @@ class Encryptor:
         self._master_key = derive_master_key(password, self._salt) + key
 
     def encrypt(self, source: Path) -> Path:
-        """Cifra un fichero o carpeta junto al original, que no se modifica."""
+        """Cifra un fichero o carpeta junto al original, que no se toca."""
         # Si es un enlace, se cifra aquello a lo que apunta y no el enlace.
         source = Path(source).resolve(strict=True)
         if not (source.is_file() or source.is_dir()) or not source.name:
@@ -216,7 +285,7 @@ class Encryptor:
                     archive.add(source, arcname=source.name)
                 writer.finish()
                 target.flush()
-                os.fsync(target.fileno())
+                _flush(target.fileno())
             destination = _available_path(
                 source.with_name(source.name + EXTENSION)
             )
@@ -225,6 +294,62 @@ class Encryptor:
             temp.unlink(missing_ok=True)
             raise
         return destination
+
+    def encrypt_and_delete(self, source: Path) -> Path:
+        """Cifra y borra el original, tras comprobar que el ``.locky`` lo contiene.
+
+        El borrado es definitivo: no pasa por la papelera, donde seguiría sin cifrar.
+        """
+        selected = Path(source)
+        source = selected.resolve(strict=True)
+        encrypted = self.encrypt(source)
+        try:
+            verified = self._verify(encrypted, source)
+        except BaseException as error:
+            # El original sigue intacto; un .locky que no sirve solo confundiría.
+            encrypted.unlink(missing_ok=True)
+            if isinstance(error, (LockyError, OSError, tarfile.TarError)):
+                raise LockyError("error.no_verificado") from error
+            raise
+        _flush_folder(encrypted.parent)
+        try:
+            # Solo se borra lo comprobado: si aparece algo nuevo, se queda.
+            for path, signature in reversed(verified.items()):
+                if _signature(path) != signature:
+                    raise LockyError("error.no_borrado")
+                if stat.S_ISDIR(signature[1]):
+                    path.rmdir()
+                else:
+                    path.unlink()
+            if selected.is_symlink():
+                selected.unlink()  # apuntaba a lo que se acaba de borrar
+        except OSError as error:
+            raise LockyError("error.no_borrado") from error
+        return encrypted
+
+    def _verify(self, encrypted: Path, source: Path) -> dict[Path, tuple]:
+        """Descifra el ``.locky`` en memoria y lo compara con el original.
+
+        Devuelve lo comprobado, cada carpeta antes que su contenido.
+        """
+        verified = {}
+        with open(encrypted, "rb") as file:
+            header = file.read(HEADER_SIZE)
+            cipher = _file_cipher(self._master_key, header)
+            reader = _DecryptReader(file, cipher, header)
+            with tarfile.open(fileobj=reader, mode="r|") as archive:
+                for member in archive:
+                    path = source.parent / member.name
+                    # Se anota antes de comparar, para notar cambios posteriores.
+                    signature = _signature(path)
+                    if not _same_content(archive, member, path):
+                        raise LockyError("error.no_verificado")
+                    verified[path] = signature
+            while reader.read(CHUNK_SIZE):
+                pass
+        if verified.keys() != _contents(source):
+            raise LockyError("error.no_verificado")
+        return verified
 
 
 def decrypt(source: Path, password: str, folder: Path, key: bytes = b"") -> Path:
@@ -257,7 +382,13 @@ def decrypt(source: Path, password: str, folder: Path, key: bytes = b"") -> Path
                 pass
             (item,) = temp.iterdir()
             destination = _available_path(folder / item.name)
+            mode = item.lstat().st_mode
+            if stat.S_ISDIR(mode):
+                # Una carpeta de solo lectura no se puede mover.
+                item.chmod(stat.S_IMODE(mode) | stat.S_IRWXU)
             item.rename(destination)
+            if stat.S_ISDIR(mode):
+                destination.chmod(stat.S_IMODE(mode))
         finally:
             shutil.rmtree(temp, ignore_errors=True)
     return destination

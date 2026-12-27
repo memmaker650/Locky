@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from locky import crypto
-from locky.app import contains, decrypt_all, encrypt_all
+from locky.app import contains, decrypt_all, encrypt_all, outermost
 from locky.crypto import CHUNK_SIZE, HEADER_SIZE, TAG_SIZE, Encryptor, LockyError
 
 
@@ -134,13 +134,14 @@ def test_one_failure_does_not_stop_the_rest(tmp_path):
     created, failed = encrypt_all([missing, good], "clave")
     assert created == [tmp_path / "a.txt.locky"]
     assert list(failed) == [missing]
+    assert not good.exists()
     assert not list(tmp_path.glob(".locky-*"))
 
 
 def test_decrypt_all_writes_next_to_the_source(tmp_path):
     original = tmp_path / "a.txt"
     original.write_text("hola")
-    (encrypted,), _ = encrypt_all([original], "clave")
+    encrypted = Encryptor("clave").encrypt(original)
     folder = tmp_path / "carpeta"
     folder.mkdir()
 
@@ -151,6 +152,117 @@ def test_decrypt_all_writes_next_to_the_source(tmp_path):
     assert original.read_text() == "hola"
     assert {str(error) for error in failed.values()} == {"error.no_es_locky"}
     assert list(failed) == [original, folder]
+
+
+# Borrado del original
+
+
+@pytest.fixture
+def folder(tmp_path):
+    folder = tmp_path / "docs"
+    (folder / "sub" / "vacia").mkdir(parents=True)
+    (folder / "a ñ.txt").write_text("hola")
+    (folder / "sub" / "grande.bin").write_bytes(os.urandom(2 * CHUNK_SIZE + 5))
+    (folder / "nada").touch()
+    (folder / "enlace").symlink_to("a ñ.txt")
+    (folder / "roto").symlink_to("/no/existe")
+    os.link(folder / "a ñ.txt", folder / "sub" / "duro.txt")
+    return folder
+
+
+@pytest.mark.parametrize("key", [b"", b"k" * crypto.KEY_SIZE])
+def test_folder_is_deleted_and_recovered(tmp_path, out, folder, key):
+    big = (folder / "sub" / "grande.bin").read_bytes()
+    encrypted = Encryptor("clave", key).encrypt_and_delete(folder)
+    assert sorted(tmp_path.iterdir()) == [encrypted, out]
+    result = crypto.decrypt(encrypted, "clave", out, key)
+    assert (result / "sub" / "grande.bin").read_bytes() == big
+    assert (result / "sub" / "duro.txt").read_text() == "hola"
+    assert (result / "sub" / "vacia").is_dir()
+    assert os.readlink(result / "roto") == "/no/existe"
+
+
+def test_links_inside_a_folder_keep_their_target(tmp_path):
+    outside = tmp_path / "fuera"
+    outside.mkdir()
+    (outside / "b.txt").write_text("hola")
+    source = tmp_path / "docs"
+    source.mkdir()
+    (source / "enlace").symlink_to(outside)
+    Encryptor("clave").encrypt_and_delete(source)
+    assert not source.exists()
+    assert (outside / "b.txt").read_text() == "hola"
+
+
+def test_selected_link_is_deleted_with_its_target(tmp_path):
+    target, link = tmp_path / "real.txt", tmp_path / "enlace"
+    target.write_text("hola")
+    link.symlink_to(target)
+    encrypted = Encryptor("clave").encrypt_and_delete(link)
+    assert list(tmp_path.iterdir()) == [encrypted]
+
+
+@pytest.mark.parametrize("change", ["contenido", "tamaño", "nuevo", "borrado", "dañado"])
+def test_original_is_kept_if_the_copy_differs(tmp_path, folder, monkeypatch, change):
+    encrypt = Encryptor.encrypt
+
+    def encrypt_and_change(self, source):
+        result = encrypt(self, source)
+        if change == "contenido":
+            (folder / "a ñ.txt").write_text("HOLA")
+        elif change == "tamaño":
+            (folder / "nada").write_text("algo")
+        elif change == "nuevo":
+            (folder / "sub" / "nuevo.txt").touch()
+        elif change == "borrado":
+            (folder / "nada").unlink()
+        else:
+            result.write_bytes(result.read_bytes()[:-1])
+        return result
+
+    monkeypatch.setattr(Encryptor, "encrypt", encrypt_and_change)
+    with pytest.raises(LockyError, match="no_verificado"):
+        Encryptor("clave").encrypt_and_delete(folder)
+    assert list(tmp_path.iterdir()) == [folder]
+    assert (folder / "sub" / "grande.bin").exists()
+
+
+def test_changes_after_verifying_are_not_deleted(tmp_path, monkeypatch):
+    source = tmp_path / "a.txt"
+    source.write_text("hola")
+    monkeypatch.setattr(crypto, "_flush_folder", lambda _: source.write_text("nuevo"))
+    with pytest.raises(LockyError, match="no_borrado"):
+        Encryptor("clave").encrypt_and_delete(source)
+    assert source.read_text() == "nuevo"
+    assert (tmp_path / "a.txt.locky").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="permisos de Unix")
+def test_encrypted_copy_is_kept_if_the_original_cannot_be_deleted(tmp_path, out):
+    source = tmp_path / "docs"
+    source.mkdir()
+    (source / "a.txt").write_text("hola")
+    source.chmod(0o500)
+    try:
+        created, failed = encrypt_all([source], "clave")
+    finally:
+        source.chmod(0o700)
+    assert not created and str(failed[source]) == "error.no_borrado"
+    assert (source / "a.txt").read_text() == "hola"
+    result = crypto.decrypt(tmp_path / "docs.locky", "clave", out)
+    assert (result / "a.txt").read_text() == "hola"
+    assert result.stat().st_mode & 0o777 == 0o500  # y se recupera como estaba
+    result.chmod(0o700)
+
+
+def test_selection_inside_another_is_encrypted_once(tmp_path, folder):
+    other = tmp_path / "b.txt"
+    other.write_text("hola")
+    inside = folder / "a ñ.txt"
+    assert outermost([inside, other, folder]) == [other, folder]
+    created, failed = encrypt_all([inside, other, folder], "clave")
+    assert not failed
+    assert sorted(tmp_path.iterdir()) == sorted(created)
 
 
 # Fichero llave
