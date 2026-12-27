@@ -52,7 +52,7 @@ cifrado: cada `.locky` lo protegen su contraseña y su fichero llave. Por eso, o
 la clave maestra no pierde ningún dato.
 
 *Archivo → Cambiar el acceso…* permite cambiar la clave maestra y activar o quitar la
-huella; pide antes la clave actual o la huella. Si no puedes entrar, cierra Locky y borra `~/Library/Application Support/com.example.locky/Config/access.json`.
+huella; pide antes la clave actual o la huella. Si no puedes entrar, cierra Locky y borra `~/Library/Application Support/com.SkullWithGasMask/Locky/access.json`.
 
 ## Descifrar
 
@@ -89,7 +89,7 @@ de palabras de `src/locky/resources/common_words.txt`.
 
 ## Ficheros de log
 
-En macOS están en `~/Library/Logs/com.example.locky`, con un fichero por día. El de
+En macOS están en `~/Library/Logs/com.skullwithgasmask.locky`, con un fichero por día. El de
 hoy es `Locky.log`; al cambiar de día se renombra con su fecha,
 `Locky_AAAAMMDD.log`. Se conservan 10 en total y los más antiguos se borran solos.
 

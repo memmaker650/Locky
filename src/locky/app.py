@@ -23,6 +23,7 @@ from locky.crypto import (
     read_key_file,
 )
 from locky.door import Door
+from locky.storage import prepare_folder
 from locky.strength import (
     MEDIUM,
     STRONG,
@@ -73,6 +74,11 @@ class Locky(toga.App):
         self.busy = False
         self.hovering = False
         self.zone_size = (0, 0)
+        if macos:
+            support = Path.home() / "Library/Application Support"
+            self.folder = prepare_folder(support)
+        else:
+            self.folder = self.paths.config
         self.load_language()
 
         self.main_window = toga.MainWindow(title=self.formal_name, size=(640, 560))
@@ -83,7 +89,7 @@ class Locky(toga.App):
 
     def show_door(self, changing=False):
         self.door = Door(
-            self, self.paths.config / "access.json", self.unlock, changing
+            self, self.folder / "access.json", self.unlock, changing
         )
         self.door.build()
 
@@ -250,7 +256,7 @@ class Locky(toga.App):
 
     @property
     def language_file(self):
-        return self.paths.config / "language.txt"
+        return self.folder / "language.txt"
 
     def load_language(self):
         """Aplica el idioma guardado, o castellano si no hay ninguno."""
