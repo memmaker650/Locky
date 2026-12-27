@@ -59,6 +59,28 @@ Guárdalo en un lugar distinto de los ficheros cifrados, como una memoria USB, y
     <text key="error.llave_no_valida">No es un fichero llave de Locky.</text>
     <text key="error.llave_ya_existe">Ya existe un fichero con ese nombre y no se sustituye, porque podría ser una llave en uso. Elige otro nombre.</text>
     <text key="error.llave_en_seleccion">El fichero llave está entre los elementos que vas a cifrar. Quítalo o muévelo a otro sitio: no se puede guardar dentro de lo que abre.</text>
+    <text key="puerta.bienvenida">Crea el acceso a Locky</text>
+    <text key="puerta.explicacion">Se pedirá cada vez que abras la aplicación.
+Los ficheros se cifran aparte, con su propia contraseña.</text>
+    <text key="puerta.clave">Clave maestra</text>
+    <text key="puerta.repetir">Repite la clave maestra</text>
+    <text key="puerta.con_huella">Abrir también con la huella</text>
+    <text key="puerta.guardar">Guardar y abrir</text>
+    <text key="puerta.abrir">Abrir</text>
+    <text key="puerta.huella">Usar la huella</text>
+    <text key="puerta.no_coinciden">Las dos claves no coinciden.</text>
+    <text key="puerta.incorrecta">La clave maestra no es correcta.</text>
+    <text key="puerta.huella_fallida">No se ha confirmado la huella.</text>
+    <text key="puerta.motivo">abrir Locky</text>
+    <text key="error.acceso_vacio">Escribe una clave maestra o activa la huella.</text>
+    <text key="menu.acceso">Cambiar el acceso…</text>
+    <text key="puerta.cambiar">Cambiar el acceso a Locky</text>
+    <text key="puerta.sin_cambios">Deja en blanco la clave nueva para mantener la actual.</text>
+    <text key="puerta.clave_actual">Clave maestra actual</text>
+    <text key="puerta.clave_nueva">Clave maestra nueva</text>
+    <text key="puerta.guardar_cambios">Guardar cambios</text>
+    <text key="puerta.cancelar">Cancelar</text>
+    <text key="puerta.motivo_cambio">cambiar el acceso a Locky</text>
   </language>
   <language code="en" name="English" flag="🇬🇧">
     <text key="zona.titulo">Drag files or folders here</text>
@@ -114,6 +136,28 @@ Encrypt with this password anyway?</text>
     <text key="error.llave_no_valida">Not a Locky key file.</text>
     <text key="error.llave_ya_existe">A file with that name already exists and will not be replaced, because it could be a key in use. Choose another name.</text>
     <text key="error.llave_en_seleccion">The key file is among the items you are about to encrypt. Remove it or move it elsewhere: it cannot be stored inside what it opens.</text>
+    <text key="puerta.bienvenida">Set up access to Locky</text>
+    <text key="puerta.explicacion">You will be asked for it every time you open the app.
+Files are encrypted separately, with their own password.</text>
+    <text key="puerta.clave">Master key</text>
+    <text key="puerta.repetir">Repeat the master key</text>
+    <text key="puerta.con_huella">Also open with fingerprint</text>
+    <text key="puerta.guardar">Save and open</text>
+    <text key="puerta.abrir">Open</text>
+    <text key="puerta.huella">Use fingerprint</text>
+    <text key="puerta.no_coinciden">The two keys do not match.</text>
+    <text key="puerta.incorrecta">The master key is wrong.</text>
+    <text key="puerta.huella_fallida">The fingerprint was not confirmed.</text>
+    <text key="puerta.motivo">open Locky</text>
+    <text key="error.acceso_vacio">Enter a master key or turn on fingerprint.</text>
+    <text key="menu.acceso">Change access…</text>
+    <text key="puerta.cambiar">Change access to Locky</text>
+    <text key="puerta.sin_cambios">Leave the new key blank to keep the current one.</text>
+    <text key="puerta.clave_actual">Current master key</text>
+    <text key="puerta.clave_nueva">New master key</text>
+    <text key="puerta.guardar_cambios">Save changes</text>
+    <text key="puerta.cancelar">Cancel</text>
+    <text key="puerta.motivo_cambio">change access to Locky</text>
   </language>
   <language code="fr" name="Français" flag="🇫🇷">
     <text key="zona.titulo">Glissez ici des fichiers ou des dossiers</text>
@@ -169,5 +213,27 @@ Chiffrer quand même avec ce mot de passe ?</text>
     <text key="error.llave_no_valida">Ce n'est pas un fichier clé de Locky.</text>
     <text key="error.llave_ya_existe">Un fichier portant ce nom existe déjà et ne sera pas remplacé, car il pourrait s'agir d'une clé utilisée. Choisissez un autre nom.</text>
     <text key="error.llave_en_seleccion">Le fichier clé fait partie des éléments à chiffrer. Retirez-le ou déplacez-le : il ne peut pas être conservé dans ce qu'il ouvre.</text>
+    <text key="puerta.bienvenida">Créez l'accès à Locky</text>
+    <text key="puerta.explicacion">Il sera demandé à chaque ouverture de l'application.
+Les fichiers sont chiffrés à part, avec leur propre mot de passe.</text>
+    <text key="puerta.clave">Clé maîtresse</text>
+    <text key="puerta.repetir">Répétez la clé maîtresse</text>
+    <text key="puerta.con_huella">Ouvrir aussi avec l'empreinte</text>
+    <text key="puerta.guardar">Enregistrer et ouvrir</text>
+    <text key="puerta.abrir">Ouvrir</text>
+    <text key="puerta.huella">Utiliser l'empreinte</text>
+    <text key="puerta.no_coinciden">Les deux clés ne correspondent pas.</text>
+    <text key="puerta.incorrecta">La clé maîtresse est incorrecte.</text>
+    <text key="puerta.huella_fallida">L'empreinte n'a pas été confirmée.</text>
+    <text key="puerta.motivo">ouvrir Locky</text>
+    <text key="error.acceso_vacio">Saisissez une clé maîtresse ou activez l'empreinte.</text>
+    <text key="menu.acceso">Modifier l'accès…</text>
+    <text key="puerta.cambiar">Modifier l'accès à Locky</text>
+    <text key="puerta.sin_cambios">Laissez la nouvelle clé vide pour garder l'actuelle.</text>
+    <text key="puerta.clave_actual">Clé maîtresse actuelle</text>
+    <text key="puerta.clave_nueva">Nouvelle clé maîtresse</text>
+    <text key="puerta.guardar_cambios">Enregistrer</text>
+    <text key="puerta.cancelar">Annuler</text>
+    <text key="puerta.motivo_cambio">modifier l'accès à Locky</text>
   </language>
 </translations>

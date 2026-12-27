@@ -32,7 +32,7 @@ def test_every_language_has_the_same_texts():
 
 def test_keys_used_in_the_code_exist():
     code = "".join(path.read_text("utf-8") for path in SOURCE.glob("*.py"))
-    prefixes = "zona|lista|boton|menu|dialogo|fin|error|llave|debil"
+    prefixes = "zona|lista|boton|menu|dialogo|fin|error|llave|debil|puerta"
     used = set(re.findall(rf'(?<!f)"((?:{prefixes})\.[a-z_.]+)"', code))
     assert len(used) > 15
     assert used <= translations.current().texts.keys()

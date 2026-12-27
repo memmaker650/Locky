@@ -41,6 +41,19 @@ El DMG es para Apple Silicon y no está firmado con una cuenta de desarrollador 
 Apple: si macOS lo bloquea tras descargarlo, se permite en Ajustes del Sistema →
 Privacidad y seguridad → «Abrir igualmente».
 
+## Entrar en la aplicación
+
+Locky se abre con una puerta cerrada. La primera vez se crea el acceso: una clave
+maestra, la huella (si el Mac tiene Touch ID) o ambas. Si solo se usa la huella, macOS
+acepta también la contraseña de la sesión cuando el lector no está disponible.
+
+La puerta evita que alguien use Locky en tu ordenador, pero no forma parte del
+cifrado: cada `.locky` lo protegen su contraseña y su fichero llave. Por eso, olvidar
+la clave maestra no pierde ningún dato.
+
+*Archivo → Cambiar el acceso…* permite cambiar la clave maestra y activar o quitar la
+huella; pide antes la clave actual o la huella. Si no puedes entrar, cierra Locky y borra `~/Library/Application Support/com.example.locky/Config/access.json`.
+
 ## Descifrar
 
 Selecciona los ficheros `.locky`, escribe la contraseña y pulsa *Descifrar*

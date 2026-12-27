@@ -9,8 +9,8 @@ import time
 from pathlib import Path
 
 import toga
-from toga.fonts import SYSTEM
 from toga.colors import TRANSPARENT
+from toga.fonts import SYSTEM
 from toga.style.pack import CENTER, COLUMN, RIGHT, ROW
 
 from locky import translations
@@ -22,6 +22,7 @@ from locky.crypto import (
     decrypt,
     read_key_file,
 )
+from locky.door import Door
 from locky.strength import (
     MEDIUM,
     STRONG,
@@ -43,7 +44,9 @@ DARK_GREY = "#636366"
 WHITE = "#FFFFFF"
 GREY = "#8E8E93"
 BLUE = "#0A84FF"
-FLAG_WIDTH = 60
+FLAG_WIDTH = 40
+# Menús que solo valen con la ventana principal a la vista.
+WINDOW_COMMANDS = {"add_files", "add_folders", "clear_list", "change_access"}
 # Ancho de la etiqueta y del indicador: iguales, para que la contraseña quede centrada.
 PASSWORD_SIDE_WIDTH = 100
 STRENGTH_TEXT = "#1C1C1E"
@@ -73,10 +76,36 @@ class Locky(toga.App):
         self.load_language()
 
         self.main_window = toga.MainWindow(title=self.formal_name, size=(640, 560))
+        # Hasta que se abre la puerta no existen ni el contenido ni sus menús.
+        self.show_door()
+        self.main_window.show()
+        self.door.focus()
+
+    def show_door(self, changing=False):
+        self.door = Door(
+            self, self.paths.config / "access.json", self.unlock, changing
+        )
+        self.door.build()
+
+    def change_access(self, command=None, **kwargs):
+        """Menú: vuelve a la puerta para cambiar la clave maestra o la huella."""
+        if self.busy or self.door:
+            return
+        # Se activan de nuevo al reconstruir la ventana principal.
+        for command in self.commands:
+            if getattr(command, "id", None) in WINDOW_COMMANDS:
+                command.enabled = False
+        self.show_door(changing=True)
+
+    async def on_running(self):
+        await self.door.ask_biometrics()
+
+    def unlock(self):
+        """La puerta se ha abierto: muestra la ventana principal."""
+        self.door = None
         self.build_window()
         if macos:
             macos.enable_file_drop(self.main_window, self.add_paths, self.set_hover)
-        self.main_window.show()
         self.password.focus()
 
     def on_exit(self):
@@ -88,7 +117,7 @@ class Locky(toga.App):
         self.language_button = toga.Button(
             translations.current().flag,
             on_press=self.change_language,
-            font_size=22,
+            font_size=14,
             width=FLAG_WIDTH,
         )
         self.drop_zone = toga.Canvas(
@@ -208,6 +237,13 @@ class Locky(toga.App):
                 order=3,
                 id="clear_list",
             ),
+            toga.Command(
+                self.change_access,
+                t("menu.acceso"),
+                group=toga.Group.FILE,
+                section=1,
+                id="change_access",
+            ),
         )
 
     # Idioma
@@ -227,7 +263,7 @@ class Locky(toga.App):
 
     def change_language(self, widget=None, **kwargs):
         """Botón de la bandera: pasa al siguiente idioma, lo guarda y redibuja."""
-        if self.busy:
+        if self.busy or (self.door and (self.door.busy or self.door.opened)):
             return
         language = translations.next_language()
         translations.set_language(language.code)
@@ -236,6 +272,9 @@ class Locky(toga.App):
         except OSError as error:
             log.error("No se pudo guardar el idioma: %s", describe(error))
         log.info("Idioma: %s", language.code)
+        if self.door:
+            self.door.build()
+            return
         password = self.password.value
         self.build_window()
         self.password.value = password
@@ -270,6 +309,8 @@ class Locky(toga.App):
         canvas.redraw()
 
     def set_hover(self, hovering):
+        if self.door:
+            return
         self.hovering = hovering and not self.busy
         if not self.selection:
             self.draw_zone()
@@ -290,7 +331,7 @@ class Locky(toga.App):
         self.add_paths(await self.main_window.dialog(dialog) or [])
 
     def add_paths(self, paths):
-        if not self.busy:
+        if not self.busy and not self.door:
             self.set_paths(list(dict.fromkeys([*self.selection, *paths])))
 
     def clear_selection(self, command=None, **kwargs):
